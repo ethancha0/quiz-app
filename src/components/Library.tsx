@@ -1,0 +1,157 @@
+import { useRef, useState } from "react";
+import { load } from "../lib/store";
+import { runScore } from "../lib/grading";
+import type { BrokenFile } from "../lib/library";
+import type { LibraryEntry, Run } from "../lib/types";
+
+type Props = {
+  entries: LibraryEntry[];
+  broken: BrokenFile[];
+  uploadErrors: BrokenFile[];
+  missingRoute: boolean;
+  onOpen: (key: string) => void;
+  onFiles: (files: File[]) => void;
+  onRemove: (key: string) => void;
+  onDismissErrors: () => void;
+};
+
+export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, onFiles, onRemove, onDismissErrors }: Props) {
+  const input = useRef<HTMLInputElement>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  return (
+    <div className="page library">
+      <header className="lib-head">
+        <p className="eyebrow">Problem Set</p>
+        <h1>Practice sets</h1>
+        <p className="lede">Answer, get a nudge when you miss, and see which topics need another look.</p>
+      </header>
+
+      {missingRoute && <div className="notice">That problem set isn't in this browser anymore. Pick one below or add the file again.</div>}
+
+      <section className="dropzone">
+        <div>
+          <h2>Add a problem set</h2>
+          <p>Drop a <code>.quiz.json</code> file anywhere on this page, or choose one. Ask Claude for a problem set on any topic to get a file.</p>
+        </div>
+        <button className="btn" type="button" onClick={() => input.current?.click()}>
+          Choose file
+        </button>
+        <input
+          ref={input}
+          id="quiz-file"
+          type="file"
+          accept=".json,application/json"
+          multiple
+          hidden
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            if (files.length) onFiles(files);
+          }}
+        />
+      </section>
+
+      {uploadErrors.length > 0 && (
+        <section className="errors" role="alert">
+          <div className="errors-head">
+            <h2>Couldn't add {uploadErrors.length === 1 ? "this file" : "these files"}</h2>
+            <button className="btn ghost small" type="button" onClick={onDismissErrors}>
+              Dismiss
+            </button>
+          </div>
+          {uploadErrors.map((b) => (
+            <FileErrors key={b.fileName} file={b} />
+          ))}
+        </section>
+      )}
+
+      <section className="grid">
+        {entries.length === 0 && <p className="empty">No problem sets yet. Add a .quiz.json file to start.</p>}
+        {entries.map((e) => {
+          const run = load<Run | null>("run:" + e.key, null);
+          const best = load<number | null>("best:" + e.key, null);
+          const s = run ? runScore(run) : null;
+          const inProgress = s && s.answered > 0 && !run?.finished;
+          return (
+            <article key={e.key} className="set-card">
+              <div className="set-meta">
+                <span>
+                  {e.quiz.questions.length} questions · {e.quiz.sections.length} sections
+                </span>
+                {e.origin === "uploaded" && <span className="badge">Added by you</span>}
+              </div>
+              <h3>{e.quiz.title}</h3>
+              {e.quiz.description && <p className="desc">{e.quiz.description}</p>}
+              <div className="set-stats">
+                {inProgress && (
+                  <span>
+                    In progress: {s!.answered}/{s!.total}
+                  </span>
+                )}
+                {best !== null && <span>Best: {Math.round(best * 100)}%</span>}
+              </div>
+              {e.warnings.length > 0 && (
+                <details className="warn">
+                  <summary>
+                    {e.warnings.length} format note{e.warnings.length === 1 ? "" : "s"}
+                  </summary>
+                  <ul>
+                    {e.warnings.slice(0, 12).map((w, i) => (
+                      <li key={i}>{w}</li>
+                    ))}
+                    {e.warnings.length > 12 && <li>…and {e.warnings.length - 12} more</li>}
+                  </ul>
+                </details>
+              )}
+              <div className="set-actions">
+                <button className="btn" type="button" onClick={() => onOpen(e.key)}>
+                  {inProgress ? "Continue" : "Start"}
+                </button>
+                {e.origin === "uploaded" &&
+                  (confirming === e.key ? (
+                    <>
+                      <button className="btn danger" type="button" onClick={() => onRemove(e.key)}>
+                        Remove set
+                      </button>
+                      <button className="btn ghost" type="button" onClick={() => setConfirming(null)}>
+                        Keep
+                      </button>
+                    </>
+                  ) : (
+                    <button className="btn ghost" type="button" onClick={() => setConfirming(e.key)}>
+                      Remove
+                    </button>
+                  ))}
+              </div>
+            </article>
+          );
+        })}
+      </section>
+
+      {broken.length > 0 && (
+        <section className="errors">
+          <h2>Files in /quizzes with errors</h2>
+          <p className="muted">These are skipped until they're fixed. Run <code>npm run check</code> for the same report.</p>
+          {broken.map((b) => (
+            <FileErrors key={b.fileName} file={b} />
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function FileErrors({ file }: { file: BrokenFile }) {
+  return (
+    <div className="file-errors">
+      <strong>{file.fileName}</strong>
+      <ul>
+        {file.errors.slice(0, 10).map((err, i) => (
+          <li key={i}>{err}</li>
+        ))}
+        {file.errors.length > 10 && <li>…and {file.errors.length - 10} more</li>}
+      </ul>
+    </div>
+  );
+}

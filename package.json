@@ -1,0 +1,24 @@
+{
+  "name": "problem-set",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A lightweight quiz app that plays .quiz.json problem sets: hints, wrong-answer feedback, section breakdowns and practice rounds.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "node scripts/check-quizzes.mjs"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.7.0",
+    "typescript": "5.9.3",
+    "vite": "5.4.21"
+  }
+}

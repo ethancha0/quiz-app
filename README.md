@@ -1,0 +1,59 @@
+# Problem Set
+
+A lightweight quiz app (Vite + React + TypeScript, no backend) that plays `.quiz.json` problem sets: instant feedback on wrong answers, escalating hints, partial credit, a "where you struggle" ranking by section, study notes and practice rounds.
+
+## Run it locally
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
+
+## Deploy to Vercel
+
+**Option A: GitHub (recommended, redeploys on every push)**
+
+1. Push this folder to a new GitHub repo.
+2. In Vercel: **Add New → Project → Import** that repo.
+3. Vercel detects Vite automatically (build `npm run build`, output `dist`). Click **Deploy**.
+
+**Option B: CLI**
+
+```bash
+npx vercel          # preview deploy
+npx vercel --prod   # production
+```
+
+No environment variables or server config are needed. The app uses hash URLs (`/#/q/...`), so links to a specific set work without rewrites.
+
+## Adding problem sets
+
+There are two ways, and they use the same file format ([QUIZ_FORMAT.md](./QUIZ_FORMAT.md)):
+
+| | How | Who sees it |
+|---|---|---|
+| **Permanent** | Put `your-topic.quiz.json` in `/quizzes`, commit, push. Vercel rebuilds and it's in the library for everyone. | Anyone with the link |
+| **Quick** | Drag the file onto the site (or click **Choose file**). | Only you, in that browser |
+
+Before pushing, run `npm run check` to validate every file in `/quizzes`. Files with errors are skipped in the app and listed at the bottom of the library.
+
+## Getting a new set from Claude
+
+Ask for a problem set and say it's for this app, for example:
+
+> Make me a problem set on Big-O notation for the Problem Set app: about 15 questions, intro level.
+
+Claude returns a `<topic>.quiz.json`. Drop it on the site, or save it into `/quizzes` and push. If you're using Claude somewhere without the problem-set skill, paste `QUIZ_FORMAT.md` into the chat so it knows the format.
+
+## Project layout
+
+```
+quizzes/                 *.quiz.json files bundled into the build
+scripts/check-quizzes.mjs  `npm run check` validator
+src/lib/validate.js      format rules (shared by the app and the check script)
+src/lib/grading.ts       answer matching, scoring, section stats
+src/lib/library.ts       loads bundled + uploaded sets
+src/components/          Library, Player, QuestionCard, Results
+```
+
+Keyboard: `1–9` pick a choice (toggle for "select all"), `T`/`F` for true/false, `H` for a hint, `Enter` to check or go to the next question.

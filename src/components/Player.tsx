@@ -1,0 +1,210 @@
+import { useEffect, useMemo, useState } from "react";
+import { QuestionCard } from "./QuestionCard";
+import { Results } from "./Results";
+import { freshState, grade, questionScore, runScore, sectionStats } from "../lib/grading";
+import { load, save } from "../lib/store";
+import type { Answer, LibraryEntry, Question, QuestionState, Run } from "../lib/types";
+
+const newRun = (entry: LibraryEntry, ids?: string[], label = "Full set"): Run => ({
+  quizKey: entry.key,
+  label,
+  questionIds: ids ?? entry.quiz.questions.map((q) => q.id),
+  index: 0,
+  states: {},
+  finished: false,
+});
+
+function restore(entry: LibraryEntry): Run {
+  const saved = load<Run | null>("run:" + entry.key, null);
+  const ids = new Set(entry.quiz.questions.map((q) => q.id));
+  if (saved && saved.questionIds.length && saved.questionIds.every((id) => ids.has(id))) return saved;
+  return newRun(entry);
+}
+
+export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => void }) {
+  const { quiz } = entry;
+  const [run, setRun] = useState<Run>(() => restore(entry));
+  const byId = useMemo(() => new Map(quiz.questions.map((q) => [q.id, q])), [quiz]);
+  const sectionTitle = useMemo(() => new Map(quiz.sections.map((s) => [s.id, s.title])), [quiz]);
+
+  useEffect(() => save("run:" + entry.key, run), [run, entry.key]);
+
+  const qid = run.questionIds[run.index];
+  const q = byId.get(qid) as Question;
+  const st: QuestionState = run.states[qid] ?? freshState();
+  const stats = sectionStats(quiz, run);
+  const score = runScore(run);
+
+  const patch = (id: string, next: QuestionState) => setRun((r) => ({ ...r, states: { ...r.states, [id]: next } }));
+  const goTo = (i: number) => {
+    setRun((r) => ({ ...r, index: i, finished: false }));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const submit = (answer: Answer) => {
+    if (st.status !== "open") return null;
+    const g = grade(q, answer);
+    if (g.invalid) return g.invalid;
+    if (g.correct) {
+      patch(qid, { ...st, status: "correct", feedback: undefined, final: answer });
+    } else {
+      const hints = q.hints?.length ?? 0;
+      patch(qid, {
+        ...st,
+        misses: st.misses + 1,
+        hintsShown: Math.min(hints, st.hintsShown + 1),
+        eliminated: q.type === "choice" && typeof answer === "number" ? [...st.eliminated, answer] : st.eliminated,
+        feedback: g.feedback ?? "Not quite. Try again.",
+        final: answer,
+      });
+    }
+    return null;
+  };
+
+  const hint = () => {
+    const total = q.hints?.length ?? 0;
+    if (st.status !== "open" || st.hintsShown >= total) return;
+    patch(qid, { ...st, hintsShown: st.hintsShown + 1, hintsAsked: st.hintsAsked + 1 });
+  };
+
+  const reveal = () => {
+    if (st.status !== "open") return;
+    patch(qid, { ...st, status: "revealed", hintsShown: q.hints?.length ?? 0 });
+  };
+
+  const finish = (r: Run) => {
+    const s = runScore(r);
+    if (r.label === "Full set" && s.answered === s.total && s.total > 0) {
+      const pct = s.points / s.total;
+      const best = load<number | null>("best:" + entry.key, null);
+      if (best === null || pct > best) save("best:" + entry.key, pct);
+    }
+    setRun({ ...r, finished: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const next = () => {
+    const n = run.questionIds.length;
+    for (let step = 1; step <= n; step++) {
+      const i = (run.index + step) % n;
+      if ((run.states[run.questionIds[i]]?.status ?? "open") === "open") return goTo(i);
+    }
+    finish(run);
+  };
+
+  const startRound = (ids: string[], label: string) => {
+    setRun(newRun(entry, ids, label));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const pct = score.total ? (score.answered / score.total) * 100 : 0;
+
+  return (
+    <div className="page player">
+      <header className="topbar">
+        <button className="link" type="button" onClick={onExit}>
+          ← All sets
+        </button>
+        <div className="topbar-title">
+          <h1>{quiz.title}</h1>
+          {run.label !== "Full set" && <span className="badge">{run.label}</span>}
+        </div>
+        <span className="score">
+          <b>{score.points.toFixed(1).replace(/\.0$/, "")}</b> pts · {score.answered}/{score.total} done
+        </span>
+        <div className="bar" aria-hidden="true">
+          <i style={{ width: `${pct}%` }} />
+        </div>
+      </header>
+
+      {run.finished ? (
+        <Results
+          quiz={quiz}
+          run={run}
+          stats={stats}
+          onReview={() => goTo(0)}
+          onRound={startRound}
+          onRestart={() => startRound(quiz.questions.map((x) => x.id), "Full set")}
+          onExit={onExit}
+        />
+      ) : (
+        <div className="layout">
+          <main>
+            <QuestionCard
+              key={qid}
+              q={q}
+              state={st}
+              sectionTitle={sectionTitle.get(q.section) ?? q.section}
+              position={run.index + 1}
+              total={run.questionIds.length}
+              onSubmit={submit}
+              onHint={hint}
+              onReveal={reveal}
+              onNext={next}
+              allDone={score.answered === score.total}
+            />
+          </main>
+          <aside className="side">
+            <section className="panel">
+              <h2>Where you struggle</h2>
+              {stats.every((s) => s.score === null) ? (
+                <p className="muted small">Answer a few questions and your weakest topics rise to the top.</p>
+              ) : null}
+              <ol className="sections">
+                {stats.map((s) => (
+                  <li key={s.id}>
+                    <div className="sec-row">
+                      <span>{s.title}</span>
+                      <span className="num">{s.score === null ? "–" : `${Math.round(s.score * 100)}%`}</span>
+                    </div>
+                    <div className={`minibar ${s.score === null ? "" : s.score >= 0.8 ? "good" : s.score >= 0.5 ? "mid" : "bad"}`}>
+                      <i style={{ width: `${s.score === null ? 0 : Math.max(4, s.score * 100)}%` }} />
+                    </div>
+                    <span className="muted small">
+                      {s.answered}/{s.total} answered
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section className="panel">
+              <h2>Questions</h2>
+              <div className="qmap">
+                {run.questionIds.map((id, i) => {
+                  const sc = questionScore(run.states[id]);
+                  const cls = sc === null ? "" : sc >= 1 ? "good" : sc > 0 ? "mid" : "bad";
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`qdot ${cls} ${i === run.index ? "current" : ""}`}
+                      aria-label={`Question ${i + 1}${sc === null ? "" : `, ${Math.round(sc * 100)}%`}`}
+                      aria-current={i === run.index}
+                      onClick={() => goTo(i)}
+                    >
+                      {i + 1}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="side-actions">
+                <button className="btn ghost small" type="button" onClick={() => finish(run)}>
+                  See results
+                </button>
+                <button
+                  className="btn ghost small"
+                  type="button"
+                  onClick={() => {
+                    if (score.answered === 0 || window.confirm("Start over? Your answers in this round will be cleared.")) startRound(quiz.questions.map((x) => x.id), "Full set");
+                  }}
+                >
+                  Restart
+                </button>
+              </div>
+            </section>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

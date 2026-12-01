@@ -1,0 +1,168 @@
+{
+  "title": "Basic Probability (example)",
+  "description": "A short sample set that uses every question type. Delete it once you have your own sets.",
+  "sections": [
+    {
+      "id": "counting",
+      "title": "Counting",
+      "review": "Use the **multiplication rule**: if a task has steps with a, b, c… options, there are a × b × c… outcomes. Arranging n distinct items in order gives n! arrangements. Choosing k of n when order doesn't matter gives C(n, k) = n! / (k!(n − k)!)."
+    },
+    {
+      "id": "basics",
+      "title": "Probability basics",
+      "review": "For equally likely outcomes, P(event) = favorable ÷ total. Probabilities live between 0 and 1. The complement rule P(not A) = 1 − P(A) is often the shortest path, especially for “at least one” questions."
+    },
+    {
+      "id": "independence",
+      "title": "Independence",
+      "review": "Events are independent when one happening doesn't change the other's probability. Then P(A and B) = P(A) × P(B). Past coin flips never change the next flip: that belief is the gambler's fallacy."
+    }
+  ],
+  "questions": [
+    {
+      "id": "count-1",
+      "section": "counting",
+      "type": "number",
+      "prompt": "How many ways can 5 different books be arranged on a shelf?",
+      "answer": 120,
+      "hints": [
+        "How many books could go in the first spot? How many are left for the second?",
+        "Multiply the options for each spot: 5 × 4 × 3 × 2 × 1."
+      ],
+      "mistakes": [
+        { "match": ["25"], "feedback": "That's 5 × 5, but once a book is placed there's one fewer left for the next spot." },
+        { "match": ["15"], "feedback": "That's 5 + 4 + 3 + 2 + 1. Each spot multiplies the choices, it doesn't add them." }
+      ],
+      "explanation": "There are 5 choices for the first spot, 4 for the second, and so on: 5! = 120."
+    },
+    {
+      "id": "count-2",
+      "section": "counting",
+      "type": "choice",
+      "prompt": "A café offers 3 breads, 4 fillings and 2 sauces. A sandwich uses one of each. How many different sandwiches are possible?",
+      "choices": [
+        { "text": "9", "feedback": "That adds the options. Each bread can pair with every filling, so the counts multiply." },
+        { "text": "12", "feedback": "That's breads × fillings, but each of those can still take either sauce." },
+        { "text": "24", "correct": true },
+        { "text": "36", "feedback": "Check the multiplication: it's 3 × 4 × 2." }
+      ],
+      "hints": [
+        "Each choice is independent of the others, so think “for each bread, how many fillings?”",
+        "Multiply the number of options at each step."
+      ],
+      "explanation": "Multiplication rule: 3 × 4 × 2 = 24."
+    },
+    {
+      "id": "basics-1",
+      "section": "basics",
+      "type": "number",
+      "prompt": "A fair six-sided die is rolled once. What is the probability of rolling a number greater than 4? (A fraction like 1/3 is fine.)",
+      "answer": 0.3333333,
+      "tolerance": 0.005,
+      "hints": [
+        "List the outcomes that are greater than 4.",
+        "There are 2 favorable outcomes out of 6 equally likely ones."
+      ],
+      "mistakes": [
+        { "match": ["1/2", "0.5"], "feedback": "That counts 4 as well. “Greater than 4” means only 5 and 6." }
+      ],
+      "explanation": "Only 5 and 6 work, so the probability is 2/6 = 1/3."
+    },
+    {
+      "id": "basics-2",
+      "section": "basics",
+      "type": "truefalse",
+      "prompt": "A probability can be greater than 1 if an event is very likely.",
+      "answer": false,
+      "feedback": {
+        "true": "Even a certain event has probability exactly 1. Nothing can be more certain than certain."
+      },
+      "hints": [
+        "What probability does an event that always happens have?",
+        "Probabilities are a fraction of all outcomes, and you can't have more favorable outcomes than total outcomes."
+      ],
+      "explanation": "Every probability is between 0 (impossible) and 1 (certain)."
+    },
+    {
+      "id": "basics-3",
+      "section": "basics",
+      "type": "multi",
+      "prompt": "A card is drawn from a standard 52-card deck. Which of these events have probability 1/4?",
+      "choices": [
+        { "text": "Drawing a heart", "correct": true },
+        { "text": "Drawing a red card", "feedback": "Half the deck is red, so that's 26/52." },
+        { "text": "Drawing a spade", "correct": true },
+        { "text": "Drawing an ace", "feedback": "There are only 4 aces, so that's 4/52 = 1/13." }
+      ],
+      "hints": [
+        "A deck has 4 suits of 13 cards each.",
+        "Which events cover exactly 13 of the 52 cards?"
+      ],
+      "explanation": "Each suit has 13 cards, and 13/52 = 1/4. Red cards are 1/2 and aces are 1/13."
+    },
+    {
+      "id": "basics-4",
+      "section": "basics",
+      "type": "text",
+      "prompt": "What is the name of the rule P(not A) = 1 − P(A)?",
+      "answer": "complement rule",
+      "accept": ["complement", "rule of complements", "complementary rule"],
+      "hints": [
+        "“Not A” is everything outside A.",
+        "The set of outcomes outside A has a name that starts with “comp…”."
+      ],
+      "explanation": "The complement rule: the probability that A doesn't happen is 1 minus the probability that it does."
+    },
+    {
+      "id": "ind-1",
+      "section": "independence",
+      "type": "number",
+      "prompt": "A fair coin is flipped twice. What is the probability of getting heads both times? (Decimal or fraction.)",
+      "answer": 0.25,
+      "tolerance": 0.001,
+      "hints": [
+        "The two flips are independent.",
+        "Multiply the probability of heads on each flip."
+      ],
+      "mistakes": [
+        { "match": ["0.5", "1/2"], "feedback": "That's the chance for one flip. Both flips have to land heads." },
+        { "match": ["1"], "feedback": "That adds the two probabilities. For “both,” independent events multiply." }
+      ],
+      "explanation": "P(H and H) = 1/2 × 1/2 = 1/4."
+    },
+    {
+      "id": "ind-2",
+      "section": "independence",
+      "type": "choice",
+      "prompt": "A fair coin has landed tails 5 times in a row. What is the probability the next flip is heads?",
+      "choices": [
+        { "text": "Higher than 1/2, because heads is “due”", "feedback": "That's the gambler's fallacy. The coin has no memory of past flips." },
+        { "text": "Lower than 1/2, because tails is on a streak", "feedback": "A streak doesn't change a fair coin's odds." },
+        { "text": "Exactly 1/2", "correct": true },
+        { "text": "1/64", "feedback": "1/64 is the chance of a specific six-flip sequence, not of one flip." }
+      ],
+      "hints": [
+        "Does the coin know what happened before?",
+        "Each flip of a fair coin is independent of every other flip."
+      ],
+      "explanation": "Independent flips don't affect each other, so the next flip is still 1/2."
+    },
+    {
+      "id": "ind-3",
+      "section": "independence",
+      "type": "number",
+      "prompt": "A test has 3 true/false questions and you guess on all of them. What is the probability you get at least one right? (Decimal or fraction.)",
+      "answer": 0.875,
+      "tolerance": 0.001,
+      "hints": [
+        "“At least one” is easier to find through its complement.",
+        "Find the probability of getting all three wrong, then subtract it from 1."
+      ],
+      "mistakes": [
+        { "match": ["0.125", "1/8"], "feedback": "That's the chance of getting *all three wrong*. The question asks for the opposite." },
+        { "match": ["1.5", "3/2"], "feedback": "That adds 1/2 three times. A probability can't exceed 1, so use the complement instead." }
+      ],
+      "explanation": "P(all wrong) = (1/2)³ = 1/8, so P(at least one right) = 1 − 1/8 = 7/8 = 0.875."
+    }
+  ]
+}

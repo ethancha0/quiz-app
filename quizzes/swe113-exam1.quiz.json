@@ -1,0 +1,2680 @@
+{
+  "title": "SWE 113 Exam 1",
+  "description": "Requirements Analysis & Engineering, Lectures 1–6: participation-quiz questions plus lecture-slide examples, with slide citations.",
+  "sections": [
+    {
+      "id": "req-types",
+      "title": "Classifying requirements",
+      "review": "Ask in order. About how the project is run (deadline, budget)? **Project/process**. Something the system *does*? **Functional**. *How well* it does it? **Quality**: timing, throughput and capacity are *performance*; usability, security, availability, modifiability and scalability are *specific qualities*. An outside restriction on how you may build it (a law, a mandated language, a required look)? **Constraint**. A number alone never makes something functional."
+    },
+    {
+      "id": "team",
+      "title": "Team formation",
+      "review": "Moxon: **Forming** (polite, \"Why are we here?\") → **Storming** (conflict over roles and power; the most painful and most important stage) → **Norming** (collaboration, leaders become facilitators, team spirit) → **Performing** (more than the sum of its parts). Handle conflict by confronting it directly and pointing to the agreed ground rules, never by ignoring it."
+    },
+    {
+      "id": "re-basics",
+      "title": "What RE is",
+      "review": "Contemporary RE = a systematic, disciplined approach to specifying and managing requirements **to understand stakeholders' needs** and **minimize the risk of building the wrong system**. Four tasks: elicit; analyze & document; validate; manage & evolve. RE effort is **inversely** proportional to the risk you'll accept. The hardest part of SE is building the *right* thing. \"Requirements engineer\" is a role many job titles play."
+    },
+    {
+      "id": "goals",
+      "title": "Goals & product vision",
+      "review": "Goals answer **why** the system exists and must be **measurable** (metric + target + timeframe), e.g. \"reduce task completion time by 50% in year one.\" Features (\"show a map\") and development choices (\"use React\") are not goals. Find goals by turning business problems into targets and asking \"why?\"; requirements that don't serve a goal shouldn't be built."
+    },
+    {
+      "id": "context",
+      "title": "Context diagrams & scope",
+      "review": "A context diagram shows **scope**: the system as **one circle** (a black box) in the middle, **external entities as rectangles** (user classes, organizations, other systems, hardware), and **arrows for flows** of data or materials. Nothing inside the system is an external entity. System boundary = system vs. context; context boundary = relevant context vs. the rest of the domain."
+    },
+    {
+      "id": "stakeholders",
+      "title": "Stakeholders",
+      "review": "A stakeholder **influences** the requirements **and/or is affected** by the system. Identify them early (reference list, business context, goals). Analysis records motivation, authority, relationships, expertise, expectations, availability and priority (critical/major/minor). Models: textual, informal diagram, **onion** (product at the center, rings outward) and **rich picture** (stakeholder nodes, relationship arrows, concern bubbles)."
+    },
+    {
+      "id": "elicitation",
+      "title": "Elicitation",
+      "review": "Elicitation = discovering requirements by exploring the problem world. Main sources: stakeholders, documents, existing systems. Practices: Ask, Collaborate, Build & play, Observe, Analyze. Ask \"what do you **need to do**, and why?\" not \"what do you want?\" Quantify qualities (\"fast\" → \"≤ 2 s\"), prioritize them, and look for real requirements hidden behind stated constraints. You're never perfectly done, just good enough at acceptable risk."
+    }
+  ],
+  "questions": [
+    {
+      "id": "req-types-1",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system shall maintain records of all library materials including books, serials, newspapers and magazines, video and audio tapes, reports, transparencies, computer disks and CD-ROMs.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "correct": true
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "Ask: is this something the system *does* for someone?",
+        "Look for a verb describing a behavior or result (keep, search, sort, count) with no speed target, restriction or deadline attached."
+      ],
+      "explanation": "Keeping records is something the system does, a behavior or result.",
+      "source": "Quiz: Lecture 3 Types of Requirements · L3 slide 21"
+    },
+    {
+      "id": "req-types-2",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “A prototype of the system shall be delivered by 11/01/26.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "correct": true
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "Is this about the system's behavior, or about how the project gets delivered?",
+        "Dates, budgets and delivery milestones describe the development process, not the product."
+      ],
+      "explanation": "Delivery schedules describe how the system must be developed.",
+      "source": "Quiz: Lecture 3 Types of Requirements · L3 slide 25"
+    },
+    {
+      "id": "req-types-3",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system's user interface shall be implemented using the React JavaScript library.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Does this tell you what the system does, or narrow your options for building it?",
+        "Laws, mandated languages or frameworks, and a required look and feel come from outside and limit the solution space."
+      ],
+      "explanation": "A mandated technology limits the solution space beyond what the functional and quality needs require.",
+      "source": "Quiz: Lecture 3 Types of Requirements · L3 slide 24"
+    },
+    {
+      "id": "req-types-4",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system shall support at least 20 transactions per second.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "correct": true
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "Look at what the number measures.",
+        "Speed, response time, throughput (per second) and capacity all belong to the same quality subtype."
+      ],
+      "explanation": "Throughput (transactions per second) is a performance dimension.",
+      "source": "Quiz: Lecture 3 Types of Requirements · L6 slide 35"
+    },
+    {
+      "id": "req-types-5",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system shall make it easy for developers to add support for new types of library materials in the future.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "correct": true
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "This describes *how well* the system works, not what it does.",
+        "It isn't about speed or volume. Think usability, security, availability, modifiability or scalability."
+      ],
+      "explanation": "Ease of change is modifiability/evolvability, a specific quality. Nothing here is about speed.",
+      "source": "Quiz: Lecture 3 Types of Requirements · L3 slide 23 · L6 slide 40"
+    },
+    {
+      "id": "req-types-6",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system shall allow users to search for an item by title, author, or by ISBN.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "correct": true
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "Ask: is this something the system *does* for someone?",
+        "Look for a verb describing a behavior or result (keep, search, sort, count) with no speed target, restriction or deadline attached."
+      ],
+      "explanation": "Searching is a behavior the system provides.",
+      "source": "Quiz: Lecture 3 Types of Requirements · L3 slide 21"
+    },
+    {
+      "id": "req-types-7",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The format for submitting bibliographical queries and displaying answers shall be accessible to students who have no computer expertise.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "correct": true
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "This describes *how well* the system works, not what it does.",
+        "It isn't about speed or volume. Think usability, security, availability, modifiability or scalability."
+      ],
+      "explanation": "Usability and accessibility are specific quality concerns, not behaviors.",
+      "source": "Quiz: Lecture 3 Types of Requirements · L3 slide 23"
+    },
+    {
+      "id": "req-types-8",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system must be available 99.99% of the time.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "correct": true
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "This describes *how well* the system works, not what it does.",
+        "It isn't about speed or volume. Think usability, security, availability, modifiability or scalability."
+      ],
+      "explanation": "Availability is a specific quality attribute. Lecture 6 lists it separately from the performance dimensions (response time, throughput, capacity).",
+      "source": "Quiz: Lecture 3 Types of Requirements · L6 slide 33"
+    },
+    {
+      "id": "req-types-9",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system must use the same UI look and feel as the city service's website.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Does this tell you what the system does, or narrow your options for building it?",
+        "Laws, mandated languages or frameworks, and a required look and feel come from outside and limit the solution space."
+      ],
+      "explanation": "An outside mandate that restricts the design options.",
+      "source": "Quiz: Lecture 3 Types of Requirements · L3 slide 24"
+    },
+    {
+      "id": "req-types-10",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “A user shall be able to sort their order history by date, item name, item description, or price.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "correct": true
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "Ask: is this something the system *does* for someone?",
+        "Look for a verb describing a behavior or result (keep, search, sort, count) with no speed target, restriction or deadline attached."
+      ],
+      "explanation": "Sorting is a behavior the system provides.",
+      "source": "Quiz: Lecture 4 (Lecture 3 Review) · L3 slide 21"
+    },
+    {
+      "id": "req-types-11",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “Stored credit card info shall not be accessible to anyone other than the customer.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "correct": true
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "This describes *how well* the system works, not what it does.",
+        "It isn't about speed or volume. Think usability, security, availability, modifiability or scalability."
+      ],
+      "explanation": "This is security, a specific quality: it says how well the system must protect data rather than restricting the solution space.",
+      "source": "Quiz: Lecture 4 (Lecture 3 Review) · L6 slide 37"
+    },
+    {
+      "id": "req-types-12",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The frontend shall be written in JavaScript.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Does this tell you what the system does, or narrow your options for building it?",
+        "Laws, mandated languages or frameworks, and a required look and feel come from outside and limit the solution space."
+      ],
+      "explanation": "A mandated language is a technical constraint.",
+      "source": "Quiz: Lecture 4 (Lecture 3 Review) · L3 slide 24 · L6 slide 42"
+    },
+    {
+      "id": "req-types-13",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The turnstile control software shall count the number of ‘unlock’ commands that it issues to the turnstile.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "correct": true
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "Ask: is this something the system *does* for someone?",
+        "Look for a verb describing a behavior or result (keep, search, sort, count) with no speed target, restriction or deadline attached."
+      ],
+      "explanation": "Lecture 3's functional example. Counting is a behavior.",
+      "source": "L3 slide 21"
+    },
+    {
+      "id": "req-types-14",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The reaction time from sensing a valid card to issuing an ‘unlock’ command must be shorter than 0.5 s.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "correct": true
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "Look at what the number measures.",
+        "Speed, response time, throughput (per second) and capacity all belong to the same quality subtype."
+      ],
+      "explanation": "Lecture 3's performance example: a speed target.",
+      "source": "L3 slide 22"
+    },
+    {
+      "id": "req-types-15",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system shall provide one-click mode switching.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "correct": true
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "This describes *how well* the system works, not what it does.",
+        "It isn't about speed or volume. Think usability, security, availability, modifiability or scalability."
+      ],
+      "explanation": "Lecture 3's example of a specific quality requirement (usability).",
+      "source": "L3 slide 22"
+    },
+    {
+      "id": "req-types-16",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system must comply with the privacy laws of the country in which the resort is located.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Does this tell you what the system does, or narrow your options for building it?",
+        "Laws, mandated languages or frameworks, and a required look and feel come from outside and limit the solution space."
+      ],
+      "explanation": "Lecture 3's constraint example: a law limits the solution space.",
+      "source": "L3 slide 24"
+    },
+    {
+      "id": "req-types-17",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The system shall lock a user's account after 4 consecutive unsuccessful login attempts within 5 minutes.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "correct": true
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "This describes *how well* the system works, not what it does.",
+        "It isn't about speed or volume. Think usability, security, availability, modifiability or scalability."
+      ],
+      "explanation": "Lecture 6's security example: a specific quality.",
+      "source": "L6 slide 37"
+    },
+    {
+      "id": "req-types-18",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “Web pages shall fully download in an average of 3 seconds or less over a 30 Mbps connection.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "correct": true
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "feedback": "Specific qualities are things like usability, security, availability and modifiability. Is this about how well the system works, or something else?"
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "Look at what the number measures.",
+        "Speed, response time, throughput (per second) and capacity all belong to the same quality subtype."
+      ],
+      "explanation": "Lecture 6's response-time example.",
+      "source": "L6 slide 36"
+    },
+    {
+      "id": "req-types-19",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “95% of chemists who have never used the system shall be able to place a request correctly with ≤ 15 minutes of orientation.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "correct": true
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "This describes *how well* the system works, not what it does.",
+        "It isn't about speed or volume. Think usability, security, availability, modifiability or scalability."
+      ],
+      "explanation": "Lecture 6's usability example. The number measures ease of use, not speed of the system.",
+      "source": "L6 slide 39"
+    },
+    {
+      "id": "req-types-20",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Classify this requirement: “The website shall handle a page-view growth rate of 30% per quarter for at least 2 years without user-perceptible performance degradation.”",
+      "choices": [
+        {
+          "text": "Project/process",
+          "feedback": "Project/process requirements are about how the project is run: deadlines, budgets, deliveries. Is this sentence about the project, or about the system itself?"
+        },
+        {
+          "text": "Functional",
+          "feedback": "Functional means a behavior or result the system provides. Is this describing something the system does, or how well it does it, or a limit on how you may build it?"
+        },
+        {
+          "text": "Quality (performance)",
+          "feedback": "Performance covers timing, speed, throughput and capacity. Is this really measuring how fast or how much?"
+        },
+        {
+          "text": "Quality (specific quality requirement)",
+          "correct": true
+        },
+        {
+          "text": "Constraint",
+          "feedback": "A constraint restricts the solution from outside, like a law, a mandated technology or a required look. Does this limit how you may build it, or describe what the system does or how well?"
+        }
+      ],
+      "hints": [
+        "This describes *how well* the system works, not what it does.",
+        "It isn't about speed or volume. Think usability, security, availability, modifiability or scalability."
+      ],
+      "explanation": "Lecture 6's scalability example: the ability to grow without degrading is a specific quality.",
+      "source": "L6 slide 41"
+    },
+    {
+      "id": "req-types-21",
+      "section": "req-types",
+      "type": "choice",
+      "prompt": "Which list gives the four types of requirements from Lecture 3?",
+      "choices": [
+        {
+          "text": "Must, should, could, won't",
+          "feedback": "That's MoSCoW prioritization, not a classification of requirement types."
+        },
+        {
+          "text": "Functional, non-functional, business, user",
+          "feedback": "“Non-functional” is a common umbrella term, but Lecture 3 splits requirements into a different four."
+        },
+        {
+          "text": "System, software, stakeholder, user",
+          "feedback": "Those are the *forms* requirements take (Lecture 2), not Lecture 3's classification."
+        },
+        {
+          "text": "Functional, quality, constraints, project/process",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Lecture 3's classification has one type for behavior and one for “how well.”",
+        "The other two are restrictions on the solution and requirements about how the project is run."
+      ],
+      "explanation": "Lecture 3 classifies requirements as functional, quality (performance or specific), constraints and project/process.",
+      "source": "L3 slide 20"
+    },
+    {
+      "id": "team-1",
+      "section": "team",
+      "type": "choice",
+      "prompt": "What is the most difficult stage of team formation?",
+      "choices": [
+        {
+          "text": "Performing",
+          "feedback": "By Performing the team has matured and works through problems on its own."
+        },
+        {
+          "text": "Forming",
+          "feedback": "Forming is the polite, best-behavior stage. The friction comes next."
+        },
+        {
+          "text": "Storming",
+          "correct": true
+        },
+        {
+          "text": "Norming",
+          "feedback": "In Norming the team already collaborates rather than competes."
+        }
+      ],
+      "hints": [
+        "Think about which stage is about conflict.",
+        "It's the stage where role negotiation, competition and power struggles happen."
+      ],
+      "explanation": "Lecture calls Storming the “most painful, important stage.”",
+      "source": "Quiz: Lecture 2 (Lecture 1 Review) · L1 slide 16"
+    },
+    {
+      "id": "team-2",
+      "section": "team",
+      "type": "multi",
+      "prompt": "What is the best way to handle a conflict in your team?",
+      "choices": [
+        {
+          "text": "Refer to team ground rules as an objective set of behaviors upon which everybody has agreed",
+          "correct": true
+        },
+        {
+          "text": "Confront it",
+          "correct": true
+        },
+        {
+          "text": "Communicate about it directly and specifically",
+          "correct": true
+        },
+        {
+          "text": "Arm wrestle",
+          "feedback": "Tempting, but not in the ground rules."
+        },
+        {
+          "text": "Ignore it and hope it goes away",
+          "feedback": "Lecture 1: if you avoid rather than confront conflict, you never reap the benefits of collaborating."
+        }
+      ],
+      "hints": [
+        "More than one of these is right.",
+        "Lecture 1 says avoiding conflict costs you the benefits of collaboration, and ground rules give everyone an agreed standard."
+      ],
+      "explanation": "Confront conflict, be direct and specific, and point to the ground rules everyone agreed to.",
+      "source": "Quiz: Lecture 2 (Lecture 1 Review) · L1 slides 15, 17"
+    },
+    {
+      "id": "team-3",
+      "section": "team",
+      "type": "choice",
+      "prompt": "Which is NOT an effective interpersonal behavior for healthy team dynamics?",
+      "choices": [
+        {
+          "text": "Keeping criticism constructive",
+          "feedback": "Keeping criticism constructive is on Lecture 1's list."
+        },
+        {
+          "text": "Interrupting to keep the discussion moving",
+          "correct": true
+        },
+        {
+          "text": "Asking quiet members what they think",
+          "feedback": "Lecture 1 explicitly recommends asking quiet ones what they think."
+        },
+        {
+          "text": "Active listening: “What I hear you saying is…”",
+          "feedback": "Lecture 1 lists active listening as a key norming behavior."
+        }
+      ],
+      "hints": [
+        "Three of these are straight from Lecture 1's list of effective behaviors.",
+        "One of them breaks a “no ___” rule on that list."
+      ],
+      "explanation": "“No interrupting” is on the list, along with validating others' contributions and politely cutting off domineering members.",
+      "source": "Quiz: Lecture 2 (Lecture 1 Review) · L1 slide 19"
+    },
+    {
+      "id": "team-4",
+      "section": "team",
+      "type": "choice",
+      "prompt": "Members are on their best behavior, cliques may form, and a leader may emerge. Which stage is this?",
+      "choices": [
+        {
+          "text": "Norming",
+          "feedback": "Norming comes after conflict, once roles settle."
+        },
+        {
+          "text": "Storming",
+          "feedback": "Storming has open conflict, not best behavior."
+        },
+        {
+          "text": "Performing",
+          "feedback": "Performing is the mature, high-output stage."
+        },
+        {
+          "text": "Forming",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Think about a brand-new group meeting for the first time.",
+        "Members are asking “Why are we here? Will I be accepted?”"
+      ],
+      "explanation": "Forming is initial awareness: introductions, socializing and trying to agree on a purpose.",
+      "source": "L1 slides 13–14"
+    },
+    {
+      "id": "team-5",
+      "section": "team",
+      "type": "choice",
+      "prompt": "Members ask, “Who has what kind of control and power? Will I be respected?” Which stage is this?",
+      "choices": [
+        {
+          "text": "Forming",
+          "feedback": "Forming members ask why they're here and whether they'll be accepted."
+        },
+        {
+          "text": "Performing",
+          "feedback": "Performing members ask how they can do better."
+        },
+        {
+          "text": "Norming",
+          "feedback": "Norming members ask how to work together, not who has power."
+        },
+        {
+          "text": "Storming",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "These questions are about power and control.",
+        "That's the sorting-out process where role negotiation is the undercurrent."
+      ],
+      "explanation": "Storming is the sorting-out stage.",
+      "source": "L1 slide 13"
+    },
+    {
+      "id": "team-6",
+      "section": "team",
+      "type": "choice",
+      "prompt": "Members collaborate rather than compete, leaders become facilitators, and a team spirit develops. Which stage is this?",
+      "choices": [
+        {
+          "text": "Performing",
+          "feedback": "Close, but Performing is defined by achieving more than the sum of the parts."
+        },
+        {
+          "text": "Forming",
+          "feedback": "Forming is too early for team spirit."
+        },
+        {
+          "text": "Storming",
+          "feedback": "Storming is competition, not collaboration."
+        },
+        {
+          "text": "Norming",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "This is the stage right after the conflict settles.",
+        "Members ask, “How are we going to work together? How can I help this group?”"
+      ],
+      "explanation": "Norming is self-organization: fluid roles, compensating for each other's weaknesses, team spirit.",
+      "source": "L1 slides 13, 18"
+    },
+    {
+      "id": "team-7",
+      "section": "team",
+      "type": "choice",
+      "prompt": "The team achieves more than the sum of what its members could do individually. Which stage is this?",
+      "choices": [
+        {
+          "text": "Norming",
+          "feedback": "Norming builds good habits; the payoff stage comes after."
+        },
+        {
+          "text": "Performing",
+          "correct": true
+        },
+        {
+          "text": "Forming",
+          "feedback": "Forming is the very first stage."
+        },
+        {
+          "text": "Storming",
+          "feedback": "Storming is the conflict stage."
+        }
+      ],
+      "hints": [
+        "This is the final stage of Moxon's model.",
+        "Members ask, “How can we do better?”"
+      ],
+      "explanation": "Performing is maturity: effective behavior is the norm and the team works through its own problems.",
+      "source": "L1 slides 13, 21"
+    },
+    {
+      "id": "team-8",
+      "section": "team",
+      "type": "choice",
+      "prompt": "What is the correct order of Moxon's stages of team formation?",
+      "choices": [
+        {
+          "text": "Storming → Forming → Norming → Performing",
+          "feedback": "A team has to form before it can storm."
+        },
+        {
+          "text": "Forming → Storming → Norming → Performing",
+          "correct": true
+        },
+        {
+          "text": "Forming → Norming → Storming → Performing",
+          "feedback": "Conflict comes before the team settles into norms."
+        },
+        {
+          "text": "Norming → Forming → Storming → Performing",
+          "feedback": "Norms develop after the team forms and works through conflict."
+        }
+      ],
+      "hints": [
+        "The model starts with Forming and ends with Performing.",
+        "Conflict has to happen before norms can settle."
+      ],
+      "explanation": "Forming, Storming, Norming, Performing.",
+      "source": "L1 slide 13 (Moxon)"
+    },
+    {
+      "id": "team-9",
+      "section": "team",
+      "type": "choice",
+      "prompt": "Which team role maintains and distributes the team record (actions, decisions)?",
+      "choices": [
+        {
+          "text": "Participant",
+          "feedback": "Every member is a participant who generates ideas and completes tasks."
+        },
+        {
+          "text": "Recorder",
+          "correct": true
+        },
+        {
+          "text": "Facilitator",
+          "feedback": "The facilitator helps the team organize, focus and stay productive."
+        },
+        {
+          "text": "Leader",
+          "feedback": "Lecture 1's Forming recommendations don't define a “leader” role."
+        }
+      ],
+      "hints": [
+        "Lecture 1 recommends three roles in the Forming stage.",
+        "Think about who keeps the meeting minutes."
+      ],
+      "explanation": "The recorder keeps the team record; the facilitator keeps the team organized; everyone participates.",
+      "source": "L1 slide 15"
+    },
+    {
+      "id": "re-basics-1",
+      "section": "re-basics",
+      "type": "choice",
+      "prompt": "What is the hardest part of software engineering?",
+      "choices": [
+        {
+          "text": "Developing a system with maximum performance",
+          "feedback": "Performance matters, but lecture names a deeper problem."
+        },
+        {
+          "text": "Making sure the system works correctly",
+          "feedback": "A system can work perfectly and still be the wrong system."
+        },
+        {
+          "text": "Building the right thing",
+          "correct": true
+        },
+        {
+          "text": "Ensuring the system can be easily changed",
+          "feedback": "Modifiability is a quality attribute, not the core problem RE solves."
+        }
+      ],
+      "hints": [
+        "Think about why RE exists at all.",
+        "It's not about building the thing well; it's about building the correct thing."
+      ],
+      "explanation": "That's why we need RE: understand the problem and agree on what to build.",
+      "source": "Quiz: Lecture 3 (Lecture 2 Review) · L2 slide 18"
+    },
+    {
+      "id": "re-basics-2",
+      "section": "re-basics",
+      "type": "text",
+      "prompt": "Fill in the blank: “The hardest part of software engineering is building the ___ thing.”",
+      "answer": "right",
+      "accept": [
+        "correct"
+      ],
+      "hints": [
+        "It's the phrase from Lecture 2, slide 18.",
+        "It's the opposite of building the *wrong* system."
+      ],
+      "explanation": "Building the right thing: understanding the problem and agreeing on what to build.",
+      "source": "L2 slide 18",
+      "mistakes": [
+        {
+          "match": [
+            "best",
+            "fast",
+            "good"
+          ],
+          "feedback": "Lecture's point isn't quality or speed; it's whether you built what stakeholders actually need."
+        }
+      ]
+    },
+    {
+      "id": "re-basics-3",
+      "section": "re-basics",
+      "type": "choice",
+      "prompt": "What is the relationship between the effort spent for requirements engineering (RE) and the risk one is willing to take?",
+      "choices": [
+        {
+          "text": "No relationship",
+          "feedback": "Lecture states a specific rule linking the two."
+        },
+        {
+          "text": "Direct relationship",
+          "feedback": "If you accept *more* risk, would you need *more* RE?"
+        },
+        {
+          "text": "Inverse relationship",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Think about a high-risk system like air traffic control.",
+        "The less risk you're willing to take, the more RE you should do."
+      ],
+      "explanation": "Inverse: low risk tolerance means more RE effort; low-risk requirements get little RE.",
+      "source": "Quiz: Lecture 3 (Lecture 2 Review) · L2 slide 24"
+    },
+    {
+      "id": "re-basics-4",
+      "section": "re-basics",
+      "type": "truefalse",
+      "prompt": "True or false: The effort invested in requirements engineering shall be *directly* proportional to the risk one is willing to take.",
+      "answer": false,
+      "feedback": {
+        "true": "If you're willing to take more risk, you need less RE, so the two move in opposite directions."
+      },
+      "hints": [
+        "Picture a team that's fine with a lot of risk. Do they need more RE or less?",
+        "Lecture 3, slide 10 uses the word “inversely.”"
+      ],
+      "explanation": "False. It's inversely proportional.",
+      "source": "Quiz: Lecture 4 (Lecture 3 Review) · L3 slide 10"
+    },
+    {
+      "id": "re-basics-5",
+      "section": "re-basics",
+      "type": "choice",
+      "prompt": "What are the 4 major tasks of requirements engineering (RE)?",
+      "choices": [
+        {
+          "text": "Planning; coding; testing; deploying",
+          "feedback": "That's the whole development lifecycle, not RE."
+        },
+        {
+          "text": "Interviewing; prototyping; coding; releasing",
+          "feedback": "Interviewing and prototyping are elicitation *practices*, and coding isn't RE."
+        },
+        {
+          "text": "Eliciting; analyzing and documenting; validating; managing and evolving",
+          "correct": true
+        },
+        {
+          "text": "Eliciting; designing; implementing; testing",
+          "feedback": "Design and implementation come after RE."
+        }
+      ],
+      "hints": [
+        "RE ends before design and coding start.",
+        "The tasks go from discovering requirements, to writing them down, to checking them, to keeping them current."
+      ],
+      "explanation": "Elicit → analyze/document → validate → manage/evolve.",
+      "source": "Quiz: Lecture 3 (Lecture 2 Review) · L2 slide 27"
+    },
+    {
+      "id": "re-basics-6",
+      "section": "re-basics",
+      "type": "choice",
+      "prompt": "Which of these job titles involve doing requirements engineering?",
+      "choices": [
+        {
+          "text": "Business analyst, product manager, product owner, software engineer",
+          "correct": true
+        },
+        {
+          "text": "Only someone titled “Requirements Engineer”",
+          "feedback": "Lecture 2 says RE is mostly a role, not a job title."
+        },
+        {
+          "text": "Only the paying client",
+          "feedback": "The client is a stakeholder; RE is done by the people eliciting and managing requirements."
+        },
+        {
+          "text": "Only QA testers",
+          "feedback": "Testers use requirements, but lecture lists many other job functions that do RE."
+        }
+      ],
+      "hints": [
+        "Lecture 2: requirements engineer is “mostly a role, not a job title.”",
+        "Anyone who elicits, documents, validates or manages requirements is acting in that role."
+      ],
+      "explanation": "Lecture also lists system analyst, application engineer and systems engineer.",
+      "source": "Quiz: Lecture 3 (Lecture 2 Review) · L2 slide 28"
+    },
+    {
+      "id": "re-basics-7",
+      "section": "re-basics",
+      "type": "choice",
+      "prompt": "What are the 3 main parts of the contemporary definition of RE?",
+      "choices": [
+        {
+          "text": "Coding quickly; testing often; releasing early",
+          "feedback": "Those are development practices, not a definition of RE."
+        },
+        {
+          "text": "Writing a complete spec; freezing it; handing it to developers",
+          "feedback": "That's closer to the traditional, upfront definition, which lecture questions."
+        },
+        {
+          "text": "A systematic, disciplined approach to specifying and managing requirements; understanding stakeholders' desires and needs; minimizing the risk of delivering a system that doesn't meet them",
+          "correct": true
+        },
+        {
+          "text": "Interviewing users; drawing UML; writing code",
+          "feedback": "Those are activities, not the definition's parts."
+        }
+      ],
+      "hints": [
+        "The definition builds on the traditional one and adds two goals.",
+        "One goal is about stakeholders; the other is about risk."
+      ],
+      "explanation": "Traditional RE gave the first part, customer-oriented RE added understanding needs, and the contemporary definition adds minimizing risk.",
+      "source": "Quiz: Lecture 2 RE Definition · L2 slide 25"
+    },
+    {
+      "id": "re-basics-8",
+      "section": "re-basics",
+      "type": "choice",
+      "prompt": "Why is requirements engineering important? Which is NOT a reason given in lecture?",
+      "choices": [
+        {
+          "text": "It reduces the risk of failure or costly changes later",
+          "feedback": "Lecture 2 does list this."
+        },
+        {
+          "text": "It provides a basis for estimating effort and cost",
+          "feedback": "Lecture 2 does list this."
+        },
+        {
+          "text": "It is a prerequisite for testing the system properly",
+          "feedback": "Lecture 2 does list this."
+        },
+        {
+          "text": "It removes the need for design and testing",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Three of these are on Lecture 2's “Is RE worthwhile?” slide.",
+        "RE feeds design and testing. Does it replace them?"
+      ],
+      "explanation": "RE helps you understand the problem, reduces rework and risk, supports estimates and enables proper testing.",
+      "source": "Quiz: Lecture 2 Pre-work (Why RE?) · L2 slides 29–32"
+    },
+    {
+      "id": "re-basics-9",
+      "section": "re-basics",
+      "type": "choice",
+      "prompt": "“Produce complete, unambiguous requirements before design.” Which definition of RE is this?",
+      "choices": [
+        {
+          "text": "Contemporary",
+          "feedback": "The contemporary definition adds understanding needs and minimizing risk."
+        },
+        {
+          "text": "Risk-oriented",
+          "feedback": "Risk-oriented RE balances effort against the risk of building the wrong system."
+        },
+        {
+          "text": "Traditional",
+          "correct": true
+        },
+        {
+          "text": "Customer-oriented",
+          "feedback": "Customer-oriented RE is about understanding the customer's desires and needs."
+        }
+      ],
+      "hints": [
+        "Lecture 2 walks through the definitions in historical order.",
+        "This is the “upfront engineering” definition whose smells are paper and process."
+      ],
+      "explanation": "The traditional definition aims for a complete spec before design. Lecture asks, “Does this always work?”",
+      "source": "L2 slides 21–25"
+    },
+    {
+      "id": "re-basics-10",
+      "section": "re-basics",
+      "type": "choice",
+      "prompt": "A team says, “We're agile, so rough stories suffice.” What's the right question to ask instead?",
+      "choices": [
+        {
+          "text": "Who is the customer?",
+          "feedback": "Useful, but lecture's “right question” here is about risk."
+        },
+        {
+          "text": "How many user stories do we need?",
+          "feedback": "Counting stories doesn't address the risk of the wrong system."
+        },
+        {
+          "text": "How fast can we ship?",
+          "feedback": "Speed doesn't tell you whether you're building the right thing."
+        },
+        {
+          "text": "How much RE do we need so that the risk of deploying the wrong system becomes acceptable?",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Lecture 2 calls “we're agile, rough stories suffice” the wrong approach.",
+        "The right question ties the amount of RE to an acceptable level of risk."
+      ],
+      "explanation": "Risk-based RE: match the amount of RE to an acceptable level of risk.",
+      "source": "L2 slide 24"
+    },
+    {
+      "id": "re-basics-11",
+      "section": "re-basics",
+      "type": "number",
+      "prompt": "How many basic principles of RE does Lecture 3 list?",
+      "answer": 8,
+      "hints": [
+        "They start with value orientation and stakeholders.",
+        "The list continues: shared understanding, context, validation, evolution, innovation, systematic and disciplined work. Count them."
+      ],
+      "explanation": "Eight: value orientation, stakeholders, shared understanding, context, validation, evolution, innovation, and systematic and disciplined work.",
+      "source": "L3 slide 8",
+      "mistakes": [
+        {
+          "match": [
+            4
+          ],
+          "feedback": "Four is the number of RE *tasks* (Lecture 2). The principles list is longer."
+        }
+      ]
+    },
+    {
+      "id": "goals-1",
+      "section": "goals",
+      "type": "choice",
+      "prompt": "A Facilities manager wants to add a “staff shout-out” feature to FixIt!, but the schedule is already tight. What should you do?",
+      "choices": [
+        {
+          "text": "Let the developers decide based on what's easiest",
+          "feedback": "Ease of implementation isn't the test; value toward the goals is."
+        },
+        {
+          "text": "Add it, because a stakeholder asked for it",
+          "feedback": "Stakeholder requests still have to earn their place against the goals and schedule."
+        },
+        {
+          "text": "Reject it automatically, because the schedule is tight",
+          "feedback": "A tight schedule is a reason to analyze, not to refuse without looking."
+        },
+        {
+          "text": "Analyze its impact on budget and schedule, weigh its value against the goals, and prioritize it relative to other requirements",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Lecture 4 opened with this exact scenario.",
+        "The answers involved cost/benefit analysis and prioritization."
+      ],
+      "explanation": "Analyze impact and value, then prioritize. Requirements that don't serve the goals shouldn't be implemented.",
+      "source": "Quiz: Lecture 4 Pre-work (FixIt! Scenario) · L4 slides 3–4, 8"
+    },
+    {
+      "id": "goals-2",
+      "section": "goals",
+      "type": "choice",
+      "context": "**Pooch Palace (PP)** is a growing dog day care in Irvine building **PP Management (PPM)**: attendants manage dog accounts, check-in/out, training classes and merchandise sales; managers manage services and generate reports; customers manage accounts, make reservations and watch a live video feed of their dog; there's a rewards program; and electronic collars show each dog's location.",
+      "prompt": "Which is the best goal for PPM?",
+      "choices": [
+        {
+          "text": "Make Pooch Palace the best dog care in Irvine",
+          "feedback": "That's a vision, but how would you measure whether it's met?"
+        },
+        {
+          "text": "Increase boarding and day-care revenue by 30% within 12 months of opening the Irvine location",
+          "correct": true
+        },
+        {
+          "text": "Attendants shall be able to check dogs in and out",
+          "feedback": "That's a feature from the description. Ask *why* PP wants it."
+        },
+        {
+          "text": "Build PPM as a React Native app",
+          "feedback": "That's a development choice, not a goal of the system."
+        }
+      ],
+      "hints": [
+        "Goals answer *why* the system exists.",
+        "A good goal has a metric, a target and a timeframe."
+      ],
+      "explanation": "A goal is a measurable why.",
+      "source": "Quiz: Lecture 5 (Lecture 4 Review) · L4 slides 18–24"
+    },
+    {
+      "id": "goals-3",
+      "section": "goals",
+      "type": "choice",
+      "context": "**Pooch Palace (PP)** is a growing dog day care in Irvine building **PP Management (PPM)**: attendants manage dog accounts, check-in/out, training classes and merchandise sales; managers manage services and generate reports; customers manage accounts, make reservations and watch a live video feed of their dog; there's a rewards program; and electronic collars show each dog's location.",
+      "prompt": "A teammate lists “Customers can view a live video feed of their dog” as a PPM goal. What's wrong with it?",
+      "choices": [
+        {
+          "text": "It's a constraint",
+          "feedback": "It doesn't restrict the solution space; it describes a capability."
+        },
+        {
+          "text": "Nothing, it's a good goal",
+          "feedback": "Would PP measure success by whether the feed exists?"
+        },
+        {
+          "text": "It's a project/process requirement",
+          "feedback": "It says nothing about how the project is run."
+        },
+        {
+          "text": "It's a feature from the description, not a measurable “why” goal",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Lecture 4 warns about copying the functionality outline into your goals.",
+        "Ask *why* PP wants a video feed, then make that measurable."
+      ],
+      "explanation": "Lecture 4 pitfall: goals must connect to “why” and be measurable, e.g. “raise customer satisfaction to X within Y months.”",
+      "source": "Quiz: Lecture 5 (Lecture 4 Review) · L4 slide 24"
+    },
+    {
+      "id": "goals-4",
+      "section": "goals",
+      "type": "choice",
+      "prompt": "While brainstorming APM goals, which is the best question to ask the customer?",
+      "choices": [
+        {
+          "text": "Which framework should we use?",
+          "feedback": "That's a design choice for the team, not a goal question."
+        },
+        {
+          "text": "Should we use push notifications?",
+          "feedback": "That's a solution question; goals come from the problem."
+        },
+        {
+          "text": "What color should the map be?",
+          "feedback": "That's UI detail, far from goals."
+        },
+        {
+          "text": "What motivates your interest in a parking system, and how much would you like to improve it?",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Goal questions are “why” questions.",
+        "Lecture 4's FixIt! conversation asked what motivates the system and then pinned down a target number."
+      ],
+      "explanation": "Ask why, then follow up for a measurable target (“By 25% within one year”).",
+      "source": "Quiz: Lecture 4 Initial Goal Brainstorming · L4 slides 15–17"
+    },
+    {
+      "id": "goals-5",
+      "section": "goals",
+      "type": "choice",
+      "prompt": "Which question do goals answer?",
+      "choices": [
+        {
+          "text": "Why are we building this system?",
+          "correct": true
+        },
+        {
+          "text": "Who will test it?",
+          "feedback": "That's project staffing."
+        },
+        {
+          "text": "What framework will we use?",
+          "feedback": "That's a technical choice."
+        },
+        {
+          "text": "How will we build it?",
+          "feedback": "“How” is design."
+        }
+      ],
+      "hints": [
+        "Goals and scope answer two different questions.",
+        "Scope answers *what* we're building; goals answer the other one."
+      ],
+      "explanation": "Goals answer why; context and scope answer what.",
+      "source": "L4 slides 8, 42"
+    },
+    {
+      "id": "goals-6",
+      "section": "goals",
+      "type": "choice",
+      "prompt": "Which phrase in elicitation notes most signals a goal?",
+      "choices": [
+        {
+          "text": "“the database table…”",
+          "feedback": "That's implementation detail."
+        },
+        {
+          "text": "“the screen layout…”",
+          "feedback": "That's design detail."
+        },
+        {
+          "text": "“in order to…”",
+          "correct": true
+        },
+        {
+          "text": "“the button is…”",
+          "feedback": "That's describing UI, not intent."
+        }
+      ],
+      "hints": [
+        "Lecture 4 lists keywords that reveal intent.",
+        "Look for words of purpose like “so that,” “achieve,” “avoid.”"
+      ],
+      "explanation": "Intentional keywords (in order to, so that, achieve, avoid) and amelioration keywords (reduce, improve, increase) point to goals.",
+      "source": "L4 slide 12"
+    },
+    {
+      "id": "goals-7",
+      "section": "goals",
+      "type": "choice",
+      "prompt": "What should happen to requirements that do not help the project achieve its goals?",
+      "choices": [
+        {
+          "text": "Implement them anyway",
+          "feedback": "Then the goals stop guiding the project."
+        },
+        {
+          "text": "Convert them into constraints",
+          "feedback": "A constraint is a different type of requirement, not a holding pen."
+        },
+        {
+          "text": "Move them to the top of the backlog",
+          "feedback": "That's the opposite of what lecture says."
+        },
+        {
+          "text": "They should not be implemented",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Goals are the filter for every requirement.",
+        "Lecture 4, slide 8 states this in bold."
+      ],
+      "explanation": "Requirements that don't help achieve the goals should not be implemented.",
+      "source": "L4 slide 8"
+    },
+    {
+      "id": "goals-8",
+      "section": "goals",
+      "type": "choice",
+      "prompt": "Which is a stated purpose of focusing on goals in RE?",
+      "choices": [
+        {
+          "text": "Assigning roles to team members",
+          "feedback": "That's team management (Lecture 1)."
+        },
+        {
+          "text": "Providing criteria for requirements completeness and relevance",
+          "correct": true
+        },
+        {
+          "text": "Estimating test coverage",
+          "feedback": "That's a testing metric."
+        },
+        {
+          "text": "Choosing the database technology",
+          "feedback": "That's a design decision."
+        }
+      ],
+      "hints": [
+        "Lecture 4 has a slide titled “Why focus on goals in RE?”",
+        "Goals help you judge whether a requirement belongs and whether anything's missing."
+      ],
+      "explanation": "Goals also provide a rationale for requirements, a reference for change decisions, alignment with strategy, and support for negotiation and risk management.",
+      "source": "L4 slide 23"
+    },
+    {
+      "id": "goals-9",
+      "section": "goals",
+      "type": "choice",
+      "prompt": "Which is a goal pitfall that lecture warns about?",
+      "choices": [
+        {
+          "text": "Writing development goals (e.g., “finish the backend”) instead of goals for the resulting system",
+          "correct": true
+        },
+        {
+          "text": "Getting stakeholders to agree on goals",
+          "feedback": "Facilitating agreement is part of the RE engineer's job."
+        },
+        {
+          "text": "Connecting goals to “why”",
+          "feedback": "That's what lecture tells you to do."
+        },
+        {
+          "text": "Making goals measurable",
+          "feedback": "Measurability is required, not a pitfall."
+        }
+      ],
+      "hints": [
+        "Lecture 4, slide 24 lists three pitfalls.",
+        "Goals describe the system's reason to exist, not tasks the team must finish."
+      ],
+      "explanation": "Goals describe why the resulting system should exist, not development tasks.",
+      "source": "L4 slide 24"
+    },
+    {
+      "id": "context-1",
+      "section": "context",
+      "type": "choice",
+      "prompt": "What does a context diagram mainly show?",
+      "choices": [
+        {
+          "text": "The system's scope: what we are and aren't building, the actors that interact with it, and the interactions",
+          "correct": true
+        },
+        {
+          "text": "The system's internal components",
+          "feedback": "Context models usually show no internals."
+        },
+        {
+          "text": "Each stakeholder's concerns",
+          "feedback": "Concerns in bubbles belong to a rich picture."
+        },
+        {
+          "text": "The project schedule",
+          "feedback": "Schedules aren't modeled in a context diagram."
+        }
+      ],
+      "hints": [
+        "The system is drawn as a black box.",
+        "It's about the boundary between what we build and the world around it."
+      ],
+      "explanation": "A context diagram determines scope and models interactions between the system and its actors.",
+      "source": "L4 slide 32"
+    },
+    {
+      "id": "context-2",
+      "section": "context",
+      "type": "choice",
+      "prompt": "In a context diagram, how are the system and the external entities drawn?",
+      "choices": [
+        {
+          "text": "System = rectangle, entities = circles",
+          "feedback": "You have the shapes swapped."
+        },
+        {
+          "text": "System = stick figure, entities = ovals",
+          "feedback": "Stick figures and ovals are use case diagram notation."
+        },
+        {
+          "text": "System = circle in the center, entities = rectangles",
+          "correct": true
+        },
+        {
+          "text": "Both as rectangles",
+          "feedback": "The system gets a different shape from the entities."
+        }
+      ],
+      "hints": [
+        "Picture the FixIt! diagram from Lecture 4.",
+        "There's one round shape in the middle with boxes around it."
+      ],
+      "explanation": "Arrows show the flow of data or physical items between them.",
+      "source": "L4 slide 33"
+    },
+    {
+      "id": "context-3",
+      "section": "context",
+      "type": "choice",
+      "prompt": "In the FixIt! context diagram, which of these is an external entity?",
+      "choices": [
+        {
+          "text": "The FixIt! report generator",
+          "feedback": "That's an internal part of the system."
+        },
+        {
+          "text": "The FixIt! request database",
+          "feedback": "Storage inside the system is never an external entity."
+        },
+        {
+          "text": "Payroll",
+          "correct": true
+        },
+        {
+          "text": "The FixIt! task assignment module",
+          "feedback": "That's part of FixIt! itself, inside the circle."
+        }
+      ],
+      "hints": [
+        "External entities sit outside the system boundary.",
+        "Look for another system FixIt! exchanges data with."
+      ],
+      "explanation": "FixIt!'s external entities were Technicians, Reporter, Bar Code Reader, Payroll and Facilities Manager. Internal parts are a common Homework 1 mistake.",
+      "source": "L4 slide 36"
+    },
+    {
+      "id": "context-4",
+      "section": "context",
+      "type": "multi",
+      "prompt": "Which of these can be external entities in a context diagram? (Select all that apply.)",
+      "choices": [
+        {
+          "text": "Other systems",
+          "correct": true
+        },
+        {
+          "text": "Hardware devices",
+          "correct": true
+        },
+        {
+          "text": "User classes",
+          "correct": true
+        },
+        {
+          "text": "The system's internal classes",
+          "feedback": "Internal parts belong inside the black box, never outside it."
+        }
+      ],
+      "hints": [
+        "Lecture 4 lists four kinds of external entity.",
+        "Think of the bar code reader and Payroll in the FixIt! diagram."
+      ],
+      "explanation": "External entities include user classes, organizations, other systems and hardware devices.",
+      "source": "L4 slide 33"
+    },
+    {
+      "id": "context-5",
+      "section": "context",
+      "type": "choice",
+      "prompt": "What is the boundary between a system and its surrounding context called?",
+      "choices": [
+        {
+          "text": "System boundary",
+          "correct": true
+        },
+        {
+          "text": "Domain boundary",
+          "feedback": "Not one of lecture's two terms."
+        },
+        {
+          "text": "Context boundary",
+          "feedback": "That one separates the relevant context from the irrelevant rest of the domain."
+        },
+        {
+          "text": "Scope boundary",
+          "feedback": "Lecture uses two specific boundary terms, and this isn't one."
+        }
+      ],
+      "hints": [
+        "Lecture 4 defines two boundaries.",
+        "One is around the system itself; the other is around the relevant context."
+      ],
+      "explanation": "System boundary = system vs. context. Context boundary = relevant context vs. the rest of the domain.",
+      "source": "L4 slide 31"
+    },
+    {
+      "id": "context-6",
+      "section": "context",
+      "type": "choice",
+      "prompt": "Which is the definition of “context”?",
+      "choices": [
+        {
+          "text": "The list of stakeholders",
+          "feedback": "Stakeholders are part of the context, but not the whole definition."
+        },
+        {
+          "text": "The part of a system's environment that is relevant for understanding the system and its requirements",
+          "correct": true
+        },
+        {
+          "text": "The system's internal architecture",
+          "feedback": "Context is outside the system."
+        },
+        {
+          "text": "Everything in the organization",
+          "feedback": "Context is only the *relevant* part of the environment."
+        }
+      ],
+      "hints": [
+        "Principle 4: systems cannot be understood in isolation.",
+        "The definition includes the word “relevant.”"
+      ],
+      "explanation": "Context is the relevant part of the environment.",
+      "source": "L4 slide 30"
+    },
+    {
+      "id": "stakeholders-1",
+      "section": "stakeholders",
+      "type": "choice",
+      "prompt": "Which one of the following is the best and most complete definition of a stakeholder?",
+      "choices": [
+        {
+          "text": "Anyone who influences the requirements and/or is affected by the system.",
+          "correct": true
+        },
+        {
+          "text": "Any potential user of the system.",
+          "feedback": "Users are stakeholders, but so are regulators, owners and others who never use it."
+        },
+        {
+          "text": "Anyone who will purchase the system.",
+          "feedback": "Buyers are only one kind of stakeholder."
+        },
+        {
+          "text": "Anyone who has the power to make decisions about the system.",
+          "feedback": "Decision makers are one kind; people affected by the system count too."
+        }
+      ],
+      "hints": [
+        "The question asks for the *most complete* definition.",
+        "The definition has two halves joined by “and/or.”"
+      ],
+      "explanation": "A stakeholder influences the requirements and/or is affected by the system.",
+      "source": "Quiz: Lecture 4 (Lecture 3 Review) · L5 slide 8"
+    },
+    {
+      "id": "stakeholders-2",
+      "section": "stakeholders",
+      "type": "choice",
+      "context": "**Pooch Palace (PP)** is a growing dog day care in Irvine building **PP Management (PPM)**: attendants manage dog accounts, check-in/out, training classes and merchandise sales; managers manage services and generate reports; customers manage accounts, make reservations and watch a live video feed of their dog; there's a rewards program; and electronic collars show each dog's location.",
+      "prompt": "Which list contains only valid PPM stakeholder roles?",
+      "choices": [
+        {
+          "text": "Only attendants and managers",
+          "feedback": "Customers use PPM directly, so they're stakeholders too."
+        },
+        {
+          "text": "Only the development team",
+          "feedback": "Developers are one stakeholder role among many."
+        },
+        {
+          "text": "Only customers",
+          "feedback": "Customers matter, but the staff and the owner are affected too."
+        },
+        {
+          "text": "Attendants, managers, customers (dog owners), the business owner, the electronic collar vendor",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Anyone who influences the system or is affected by it counts.",
+        "Think users, owners, and suppliers or partners."
+      ],
+      "explanation": "Stakeholder roles include users, owners, suppliers/partners and more.",
+      "source": "Quiz: Lecture 5 Stakeholder Analysis · L5 slides 15–16"
+    },
+    {
+      "id": "stakeholders-3",
+      "section": "stakeholders",
+      "type": "choice",
+      "context": "**Pooch Palace (PP)** is a growing dog day care in Irvine building **PP Management (PPM)**: attendants manage dog accounts, check-in/out, training classes and merchandise sales; managers manage services and generate reports; customers manage accounts, make reservations and watch a live video feed of their dog; there's a rewards program; and electronic collars show each dog's location.",
+      "prompt": "Which is the best “primary concern” for the Customer (dog owner) role in PPM?",
+      "choices": [
+        {
+          "text": "Generating business reports",
+          "feedback": "That's a manager's concern."
+        },
+        {
+          "text": "Their dog is safe and they can easily book reservations and check on it",
+          "correct": true
+        },
+        {
+          "text": "Processing merchandise sales quickly",
+          "feedback": "That's an attendant's concern."
+        },
+        {
+          "text": "Configuring collar hardware",
+          "feedback": "That's a vendor's or staff concern."
+        }
+      ],
+      "hints": [
+        "A primary concern is what that stakeholder cares about most.",
+        "Think about why a dog owner would use PPM at all."
+      ],
+      "explanation": "In a rich picture this goes in the customer's thought bubble.",
+      "source": "Quiz: Lecture 5 Stakeholder Analysis · L5 slides 22, 28"
+    },
+    {
+      "id": "stakeholders-4",
+      "section": "stakeholders",
+      "type": "choice",
+      "prompt": "What kinds of info should a stakeholder model contain about each stakeholder?",
+      "choices": [
+        {
+          "text": "Their preferred UI colors",
+          "feedback": "That's a design preference, not stakeholder analysis."
+        },
+        {
+          "text": "Name, salary, and home address",
+          "feedback": "That's personal data, not analysis."
+        },
+        {
+          "text": "Motivation, authority, relation to other stakeholders, level of expertise, expectations, location/availability, and priority",
+          "correct": true
+        },
+        {
+          "text": "Only their job title",
+          "feedback": "A title alone doesn't tell you their influence or needs."
+        }
+      ],
+      "hints": [
+        "Lecture 5 has a slide on stakeholder analysis with a long list.",
+        "It covers why they care, how much power they have, and how important they are."
+      ],
+      "explanation": "This is the full stakeholder analysis list from Lecture 5.",
+      "source": "Quiz: Lecture 6 (Lecture 5 Review) · L5 slide 22"
+    },
+    {
+      "id": "stakeholders-5",
+      "section": "stakeholders",
+      "type": "choice",
+      "prompt": "Which are two different ways to document a stakeholder model?",
+      "choices": [
+        {
+          "text": "ER diagram and class diagram",
+          "feedback": "Those model data and code structure."
+        },
+        {
+          "text": "Gantt chart and burndown chart",
+          "feedback": "Those track project schedules."
+        },
+        {
+          "text": "Context diagram and use case diagram",
+          "feedback": "Those model the system's scope and behavior, not stakeholders."
+        },
+        {
+          "text": "Onion model and rich picture",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Lecture 5 lists four types of stakeholder model.",
+        "One uses rings around the product; another uses thought bubbles."
+      ],
+      "explanation": "The four types are textual, informal diagram, onion model and rich picture.",
+      "source": "Quiz: Lecture 6 (Lecture 5 Review) · L5 slides 23–28"
+    },
+    {
+      "id": "stakeholders-6",
+      "section": "stakeholders",
+      "type": "choice",
+      "prompt": "Whose needs must be considered for Anteater Parking Manager?",
+      "choices": [
+        {
+          "text": "Student, faculty, staff and visitor drivers; enforcement officers; Transportation & Distribution Services staff and administrators; and others the system affects",
+          "correct": true
+        },
+        {
+          "text": "Only students who buy permits",
+          "feedback": "Officers and administrators use APM too."
+        },
+        {
+          "text": "Only the developers",
+          "feedback": "Developers build it; many others are affected by it."
+        },
+        {
+          "text": "Only the TA playing the customer",
+          "feedback": "The TA *represents* many stakeholders, but isn't the only one."
+        }
+      ],
+      "hints": [
+        "Use the definition: influences or is affected.",
+        "The case study names drivers, enforcement officers and Transportation Services staff."
+      ],
+      "explanation": "Identify all stakeholders as early as possible, using a reference list, the business context and the goals.",
+      "source": "Quiz: Lecture 5 Pre-work (Who to consider?) · L5 slides 12, 15"
+    },
+    {
+      "id": "stakeholders-7",
+      "section": "stakeholders",
+      "type": "choice",
+      "prompt": "What is at the center of an onion stakeholder model?",
+      "choices": [
+        {
+          "text": "The containing system (the business)",
+          "feedback": "That's the third ring out."
+        },
+        {
+          "text": "The wider environment",
+          "feedback": "That's one of the outer rings."
+        },
+        {
+          "text": "The product or solution",
+          "correct": true
+        },
+        {
+          "text": "Regulators",
+          "feedback": "Regulators sit in the wider environment."
+        }
+      ],
+      "hints": [
+        "The rings go from most to least directly involved.",
+        "Stakeholders get farther out the less directly they touch the thing in the middle."
+      ],
+      "explanation": "From the center out: product → business system → the business → wider environment.",
+      "source": "L5 slide 24"
+    },
+    {
+      "id": "stakeholders-8",
+      "section": "stakeholders",
+      "type": "choice",
+      "prompt": "How do you create a rich picture stakeholder model?",
+      "choices": [
+        {
+          "text": "Draw concentric layers around the product",
+          "feedback": "That's the onion model."
+        },
+        {
+          "text": "Make a table of stakeholders with priorities",
+          "feedback": "That's a textual stakeholder analysis."
+        },
+        {
+          "text": "Draw a graph where nodes are stakeholders, edges are relationships, and each stakeholder's primary concerns are in thought or speech bubbles",
+          "correct": true
+        },
+        {
+          "text": "Draw the system as a black box with data flows",
+          "feedback": "That's a context diagram."
+        }
+      ],
+      "hints": [
+        "Picture the police statement example from Lecture 5.",
+        "Look for bubbles."
+      ],
+      "explanation": "Rich picture = stakeholder nodes, relationship edges, concern bubbles.",
+      "source": "L5 slide 28"
+    },
+    {
+      "id": "stakeholders-9",
+      "section": "stakeholders",
+      "type": "choice",
+      "prompt": "In stakeholder analysis, which priority levels are used?",
+      "choices": [
+        {
+          "text": "Primary, secondary",
+          "feedback": "Not the terms on Lecture 5's template."
+        },
+        {
+          "text": "Internal, external",
+          "feedback": "That's a location, not a priority."
+        },
+        {
+          "text": "Critical, major, minor",
+          "correct": true
+        },
+        {
+          "text": "High, low",
+          "feedback": "Lecture's template uses three levels."
+        }
+      ],
+      "hints": [
+        "The template uses three levels.",
+        "Think of bug-severity style words."
+      ],
+      "explanation": "Priority is critical, major or minor in the simple stakeholder analysis template.",
+      "source": "L5 slide 22"
+    },
+    {
+      "id": "stakeholders-10",
+      "section": "stakeholders",
+      "type": "choice",
+      "prompt": "What do you create by grouping users by access privilege, tasks performed, frequency of use and expertise?",
+      "choices": [
+        {
+          "text": "Stakeholder functions",
+          "feedback": "Functions classify all stakeholders (decision makers, regulators…), not users."
+        },
+        {
+          "text": "User classes",
+          "correct": true
+        },
+        {
+          "text": "Onion layers",
+          "feedback": "Onion layers are about distance from the product."
+        },
+        {
+          "text": "Personas",
+          "feedback": "Personas are a UX technique; lecture uses a different term."
+        }
+      ],
+      "hints": [
+        "The banking example had tellers, loan officers and branch managers.",
+        "The term pairs “user” with a word for a group."
+      ],
+      "explanation": "Group users into distinct user classes; some classes may matter more than others.",
+      "source": "L5 slide 17"
+    },
+    {
+      "id": "stakeholders-11",
+      "section": "stakeholders",
+      "type": "choice",
+      "prompt": "What is the order of requirements negotiation?",
+      "choices": [
+        {
+          "text": "Identify conflicts → analyze → resolve → document the resolution",
+          "correct": true
+        },
+        {
+          "text": "Analyze → document → identify → resolve",
+          "feedback": "Analysis needs an identified conflict first."
+        },
+        {
+          "text": "Resolve → identify → document → analyze",
+          "feedback": "You can't resolve what you haven't identified."
+        },
+        {
+          "text": "Document → resolve → identify → analyze",
+          "feedback": "Documentation records the resolution, so it comes last."
+        }
+      ],
+      "hints": [
+        "Start by noticing the conflict.",
+        "End by writing down what was decided."
+      ],
+      "explanation": "Negotiation can happen while eliciting or while validating.",
+      "source": "L5 slide 32"
+    },
+    {
+      "id": "elicitation-1",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Lecture names three areas where you can innovate. Which are they?",
+      "choices": [
+        {
+          "text": "Functionality, performance, usability",
+          "correct": true
+        },
+        {
+          "text": "Goals, scope, context",
+          "feedback": "Those are product vision topics."
+        },
+        {
+          "text": "Budget, schedule, staffing",
+          "feedback": "Those are project concerns."
+        },
+        {
+          "text": "Security, legal, cultural",
+          "feedback": "Those overlap with constraint categories."
+        }
+      ],
+      "hints": [
+        "The Lecture 6 Innovation quiz asked for ideas in exactly these three areas.",
+        "Think new features, much more power, and an exciting experience."
+      ],
+      "explanation": "New exciting features, significantly better performance, and an exciting user experience.",
+      "source": "Quiz: Lecture 6 Innovation · L6 slide 53"
+    },
+    {
+      "id": "elicitation-2",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "For FixIt!, “report an issue by snapping one photo; the app auto-fills GPS and suggests the issue category” is an innovation mainly in…",
+      "choices": [
+        {
+          "text": "Constraints",
+          "feedback": "Constraints aren't an innovation area."
+        },
+        {
+          "text": "Performance",
+          "feedback": "Nothing here is about speed or capacity."
+        },
+        {
+          "text": "Usability",
+          "correct": true
+        },
+        {
+          "text": "Project/process",
+          "feedback": "This changes the product, not how the project is run."
+        }
+      ],
+      "hints": [
+        "Who benefits, and how?",
+        "It makes reporting dramatically easier for the person using the app."
+      ],
+      "explanation": "Making usage an exciting experience is usability innovation. Satisfying stakeholders isn't enough (Principle 7).",
+      "source": "Quiz: Lecture 6 Innovation · L6 slides 51–53"
+    },
+    {
+      "id": "elicitation-3",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "When you propose an innovative idea to stakeholders, what should you be ready to offer?",
+      "choices": [
+        {
+          "text": "A finished implementation",
+          "feedback": "Innovation in RE happens before building."
+        },
+        {
+          "text": "Rationale, options, and the pros and cons of each possibility",
+          "correct": true
+        },
+        {
+          "text": "A signed contract",
+          "feedback": "That's not part of co-constructing requirements."
+        },
+        {
+          "text": "Nothing; just tell them what's best",
+          "feedback": "Lecture warns against “we know what is best for the customer.”"
+        }
+      ],
+      "hints": [
+        "Innovation is a collaboration with stakeholders.",
+        "You need to justify the idea and give them choices."
+      ],
+      "explanation": "Your role is to co-construct with stakeholders.",
+      "source": "Quiz: Lecture 6 Innovation · L6 slide 52"
+    },
+    {
+      "id": "elicitation-4",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Which is the best elicitation question about APM's performance?",
+      "choices": [
+        {
+          "text": "How many seconds may the lot availability map take to load during peak morning hours?",
+          "correct": true
+        },
+        {
+          "text": "What programming language should we use?",
+          "feedback": "That's a design question for the team."
+        },
+        {
+          "text": "Should the app be fast?",
+          "feedback": "Everyone says yes, and “fast” can't be verified."
+        },
+        {
+          "text": "Do you like the app?",
+          "feedback": "That's not about performance and can't be measured."
+        }
+      ],
+      "hints": [
+        "Lecture 6: quantify your questions.",
+        "A good question gets you a number and the conditions it applies under."
+      ],
+      "explanation": "Qualitative answers like “fast” are ambiguous; ask for numbers.",
+      "source": "Quiz: Lecture 6 Quality Reqs & Constraints · L6 slides 31–32, 35"
+    },
+    {
+      "id": "elicitation-5",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "“Must APM comply with California rules for issuing parking citations?” asks about which constraint category?",
+      "choices": [
+        {
+          "text": "Environmental",
+          "feedback": "Environmental constraints are about physical surroundings."
+        },
+        {
+          "text": "Cultural",
+          "feedback": "Cultural constraints are about norms and customs."
+        },
+        {
+          "text": "Technical",
+          "feedback": "Technical constraints are about hardware, platforms and technologies."
+        },
+        {
+          "text": "Legal",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "The categories were technical, legal, organizational, cultural and environmental.",
+        "Rules set by the state are laws."
+      ],
+      "explanation": "Compliance with laws or regulations is a legal constraint.",
+      "source": "Quiz: Lecture 6 Quality Reqs & Constraints · L6 slide 42"
+    },
+    {
+      "id": "elicitation-6",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "“Must the officer app run on the handheld devices officers already carry?” asks about which constraint category?",
+      "choices": [
+        {
+          "text": "Cultural",
+          "feedback": "This isn't about norms or customs."
+        },
+        {
+          "text": "Organizational",
+          "feedback": "Close, but the restriction is about hardware."
+        },
+        {
+          "text": "Legal",
+          "feedback": "No law is involved."
+        },
+        {
+          "text": "Technical",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Look at what's being restricted.",
+        "Required hardware or platforms fall in one category."
+      ],
+      "explanation": "Required hardware or platforms are technical constraints.",
+      "source": "Quiz: Lecture 6 Quality Reqs & Constraints · L6 slide 42"
+    },
+    {
+      "id": "elicitation-7",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "“Does UCI policy require every campus app to log in through UCI single sign-on?” asks about which constraint category?",
+      "choices": [
+        {
+          "text": "Legal",
+          "feedback": "It's an institution's policy, not a law."
+        },
+        {
+          "text": "Cultural",
+          "feedback": "This isn't about norms or customs."
+        },
+        {
+          "text": "Organizational",
+          "correct": true
+        },
+        {
+          "text": "Environmental",
+          "feedback": "This isn't about physical surroundings."
+        }
+      ],
+      "hints": [
+        "Who sets this rule?",
+        "Policies set by the institution itself form one category."
+      ],
+      "explanation": "Company or institution policies are organizational constraints.",
+      "source": "Quiz: Lecture 6 Quality Reqs & Constraints · L6 slide 42"
+    },
+    {
+      "id": "elicitation-8",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Which is a good elicitation question about APM's security?",
+      "choices": [
+        {
+          "text": "What sensitive data (e.g., license plates, payment info) must be protected, and who may view it?",
+          "correct": true
+        },
+        {
+          "text": "Do you want a login page?",
+          "feedback": "That's a feature question that skips the actual need."
+        },
+        {
+          "text": "Should we use HTTPS?",
+          "feedback": "That's a solution, not an elicitation question."
+        },
+        {
+          "text": "Is the app secure?",
+          "feedback": "Everyone says yes; it gives you nothing specific."
+        }
+      ],
+      "hints": [
+        "Lecture 6 gives three security questions to ask stakeholders.",
+        "They ask what must be protected and who is or isn't authorized."
+      ],
+      "explanation": "Ask what sensitive data exists, who is authorized, and whether a specific authentication method is required.",
+      "source": "Quiz: Lecture 6 Quality Reqs & Constraints · L6 slide 37"
+    },
+    {
+      "id": "elicitation-9",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Which is the most useful early question to ask the APM customer?",
+      "choices": [
+        {
+          "text": "What programming language should we use?",
+          "feedback": "That's a design decision, not a question for the customer."
+        },
+        {
+          "text": "What do drivers, officers and staff need to do today, what problems do they run into, and why?",
+          "correct": true
+        },
+        {
+          "text": "How many developers do you want?",
+          "feedback": "That's about staffing, not requirements."
+        },
+        {
+          "text": "Can we use a dark theme?",
+          "feedback": "That's a UI detail, far too early."
+        }
+      ],
+      "hints": [
+        "Lecture 6: ask “what do you need to do?”",
+        "Open-ended questions about current processes and problems work best."
+      ],
+      "explanation": "Ask what people need to do and why, with open-ended questions.",
+      "source": "Quiz: Lecture 3 Pre-work (Case Study Questions) · L6 slides 21, 26"
+    },
+    {
+      "id": "elicitation-10",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "How is requirements elicitation defined?",
+      "choices": [
+        {
+          "text": "The activities involved in discovering the requirements of the system, including exploring the problem world",
+          "correct": true
+        },
+        {
+          "text": "Writing the final specification",
+          "feedback": "That's documentation, a later task."
+        },
+        {
+          "text": "Prioritizing the backlog",
+          "feedback": "Prioritization uses requirements; it doesn't discover them."
+        },
+        {
+          "text": "Testing the system against requirements",
+          "feedback": "That's verification."
+        }
+      ],
+      "hints": [
+        "Elicitation is the first of RE's four tasks.",
+        "The key word is *discovering*."
+      ],
+      "explanation": "Elicitation also aims to make stakeholders happy, not just satisfied.",
+      "source": "L6 slide 16"
+    },
+    {
+      "id": "elicitation-11",
+      "section": "elicitation",
+      "type": "multi",
+      "prompt": "Which are the MAIN information sources for requirements? (Select all that apply.)",
+      "choices": [
+        {
+          "text": "The development team's personal preferences",
+          "feedback": "Developers' preferences aren't an information source about what the system must do."
+        },
+        {
+          "text": "Documents",
+          "correct": true
+        },
+        {
+          "text": "Stakeholders",
+          "correct": true
+        },
+        {
+          "text": "Existing systems",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Lecture 6 lists three main sources.",
+        "Requirements are also *influenced* by context, goals and observations, but those aren't the main three."
+      ],
+      "explanation": "Main sources: stakeholders, documents and existing systems.",
+      "source": "L6 slide 8"
+    },
+    {
+      "id": "elicitation-12",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Which is true about existing (legacy) systems as a source of requirements?",
+      "choices": [
+        {
+          "text": "They replace the need for interviews",
+          "feedback": "They're one source among several."
+        },
+        {
+          "text": "They can be a source of negative requirements: what stakeholders do NOT want",
+          "correct": true
+        },
+        {
+          "text": "They should be ignored",
+          "feedback": "Lecture lists several ways to use them."
+        },
+        {
+          "text": "Only competitors' systems count",
+          "feedback": "Your own legacy system counts too."
+        }
+      ],
+      "hints": [
+        "Think about what users complain about in an old system.",
+        "Lecture 6 mentions a special kind of requirement you can learn from them."
+      ],
+      "explanation": "You can renew, mimic or beat an existing system, or learn what people don't want.",
+      "source": "L6 slide 10"
+    },
+    {
+      "id": "elicitation-13",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Which question should you ask a stakeholder?",
+      "choices": [
+        {
+          "text": "“What do you want?”",
+          "feedback": "Lecture 6 says specifically not to ask this. People answer with solutions."
+        },
+        {
+          "text": "“Do you want a dark mode?”",
+          "feedback": "That's a feature suggestion, not a needs question."
+        },
+        {
+          "text": "“Should the button be blue?”",
+          "feedback": "That's a design detail."
+        },
+        {
+          "text": "“What do you need to do?”",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Lecture 6 contrasts two questions.",
+        "One gets wishes; the other gets the tasks people actually have to accomplish."
+      ],
+      "explanation": "Then ask “why” several times to get from a stated solution to the real problem.",
+      "source": "L6 slide 26"
+    },
+    {
+      "id": "elicitation-14",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Observing stakeholders in their work context is which category of elicitation practice?",
+      "choices": [
+        {
+          "text": "Collaborate",
+          "feedback": "Collaborate means workshops and community platforms."
+        },
+        {
+          "text": "Build and play",
+          "feedback": "Build and play means prototypes, storyboards and role-play."
+        },
+        {
+          "text": "Observe",
+          "correct": true
+        },
+        {
+          "text": "Ask",
+          "feedback": "Ask means interviews, questionnaires and polls."
+        }
+      ],
+      "hints": [
+        "The five categories were Ask, Collaborate, Build & play, Observe and Analyze.",
+        "You're watching, not talking."
+      ],
+      "explanation": "Observe = watch stakeholders in their work context.",
+      "source": "L6 slides 17–18"
+    },
+    {
+      "id": "elicitation-15",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Holding requirements workshops is which category of elicitation practice?",
+      "choices": [
+        {
+          "text": "Collaborate",
+          "correct": true
+        },
+        {
+          "text": "Observe",
+          "feedback": "Observe is watching people work."
+        },
+        {
+          "text": "Analyze",
+          "feedback": "Analyze means user feedback and market studies."
+        },
+        {
+          "text": "Ask",
+          "feedback": "Ask is one-on-one interviews and surveys."
+        }
+      ],
+      "hints": [
+        "A workshop gets several stakeholders working together.",
+        "The category name means working together."
+      ],
+      "explanation": "Collaborate covers workshops and community platforms.",
+      "source": "L6 slide 17"
+    },
+    {
+      "id": "elicitation-16",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Which is NOT a sign that you're “done” eliciting?",
+      "choices": [
+        {
+          "text": "Stakeholders repeat themselves",
+          "feedback": "Lecture lists this as a sign."
+        },
+        {
+          "text": "Stakeholders can't think of any more scenarios",
+          "feedback": "Lecture lists this as a sign."
+        },
+        {
+          "text": "Newly suggested features are all out of scope or low priority",
+          "feedback": "Lecture lists this as a sign."
+        },
+        {
+          "text": "Every requirement is complete with zero ambiguity",
+          "correct": true
+        }
+      ],
+      "hints": [
+        "Lecture 6 answers “When are you done?” with one word.",
+        "The goal is “good enough,” not perfect."
+      ],
+      "explanation": "You're never perfectly done; stop when requirements let construction proceed at acceptable risk.",
+      "source": "L6 slide 44"
+    },
+    {
+      "id": "elicitation-17",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Why must you prioritize quality attributes during elicitation?",
+      "choices": [
+        {
+          "text": "Quality requirements are optional",
+          "feedback": "They're not; stakeholders just tend to forget them."
+        },
+        {
+          "text": "Stakeholders only care about one",
+          "feedback": "They usually care about several."
+        },
+        {
+          "text": "It's impossible to maximize all quality attributes at once",
+          "correct": true
+        },
+        {
+          "text": "To skip eliciting constraints",
+          "feedback": "Constraints are elicited separately."
+        }
+      ],
+      "hints": [
+        "Think about security vs. usability.",
+        "Improving one quality often costs another, so you need trade-offs."
+      ],
+      "explanation": "Process: broad taxonomy → reduce → prioritize → elicit specific expectations.",
+      "source": "L6 slides 29–30"
+    },
+    {
+      "id": "elicitation-18",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "A stakeholder says, “In exploration mode, the print button must be grey.” What's the actual requirement?",
+      "choices": [
+        {
+          "text": "Without a valid license, the system shall disable printing",
+          "correct": true
+        },
+        {
+          "text": "The UI shall use a grey theme",
+          "feedback": "Color is the surface, not the need."
+        },
+        {
+          "text": "Buttons shall be grey",
+          "feedback": "That's restating the stated constraint."
+        },
+        {
+          "text": "Exploration mode needs its own app",
+          "feedback": "Nothing suggests a separate app."
+        }
+      ],
+      "hints": [
+        "Ask *why* the button would be grey.",
+        "A grey button usually means a feature is unavailable."
+      ],
+      "explanation": "Check whether a real requirement is hidden behind a stated constraint.",
+      "source": "L6 slide 42"
+    },
+    {
+      "id": "elicitation-19",
+      "section": "elicitation",
+      "type": "choice",
+      "prompt": "Which is a typical elicitation problem listed in lecture?",
+      "choices": [
+        {
+          "text": "Goals being too measurable",
+          "feedback": "Measurable goals are the aim."
+        },
+        {
+          "text": "Stakeholders thinking in solutions instead of problems",
+          "correct": true
+        },
+        {
+          "text": "Too many requirements being validated",
+          "feedback": "Validation isn't a problem lecture lists."
+        },
+        {
+          "text": "Developers writing too many tests",
+          "feedback": "Testing isn't part of the list."
+        }
+      ],
+      "hints": [
+        "Lecture 6 lists typical problems with stakeholders.",
+        "One is jumping straight to “build me X” instead of describing the need."
+      ],
+      "explanation": "Others: inconsistent needs and terminology, hidden agendas, stakeholders who can't express or don't know their needs, neglected quality requirements.",
+      "source": "L6 slide 19"
+    }
+  ]
+}
