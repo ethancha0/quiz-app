@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Library } from "./components/Library";
 import { Player } from "./components/Player";
+import { StudyPlayer } from "./components/StudyPlayer";
 import { loadBundled, loadUploaded, readQuizFile, saveUploaded, forgetProgress, type BrokenFile } from "./lib/library";
 import type { LibraryEntry } from "./lib/types";
 
-function currentRoute(): string | null {
-  const m = window.location.hash.match(/^#\/q\/([\w-]+)/);
-  return m ? m[1] : null;
+type Mode = "test" | "study";
+type Route = { key: string; mode: Mode } | null;
+
+function currentRoute(): Route {
+  const m = window.location.hash.match(/^#\/q\/([\w-]+)(\/study)?/);
+  return m ? { key: m[1], mode: m[2] ? "study" : "test" } : null;
 }
 
 export default function App() {
   const bundled = useMemo(loadBundled, []);
   const [uploaded, setUploaded] = useState<LibraryEntry[]>(loadUploaded);
-  const [route, setRoute] = useState<string | null>(currentRoute);
+  const [route, setRoute] = useState<Route>(currentRoute);
   const [uploadErrors, setUploadErrors] = useState<BrokenFile[]>([]);
   const [dragging, setDragging] = useState(false);
 
@@ -24,8 +28,8 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const open = (key: string | null) => {
-    window.location.hash = key ? `#/q/${key}` : "#/";
+  const open = (key: string | null, mode: Mode = "test") => {
+    window.location.hash = key ? `#/q/${key}${mode === "study" ? "/study" : ""}` : "#/";
     window.scrollTo(0, 0);
   };
 
@@ -95,11 +99,13 @@ export default function App() {
     };
   }, [addFiles]);
 
-  const active = route ? entries.find((e) => e.key === route) : undefined;
+  const active = route ? entries.find((e) => e.key === route.key) : undefined;
 
   return (
     <>
-      {active ? (
+      {active && route?.mode === "study" ? (
+        <StudyPlayer key={active.key} entry={active} onExit={() => open(null)} />
+      ) : active ? (
         <Player key={active.key} entry={active} onExit={() => open(null)} />
       ) : (
         <Library

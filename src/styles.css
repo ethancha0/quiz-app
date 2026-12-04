@@ -180,6 +180,19 @@ th.n, td.n { text-align: right; font-family: var(--mono); }
 .note { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; }
 .note h3 { font-size: 1.05rem; display: flex; gap: 10px; align-items: baseline; }
 
+/* Study mode */
+.study-main { display: grid; gap: 10px; min-width: 0; }
+.study-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+.study-head > span:first-child { margin-right: auto; }
+.streak { display: inline-flex; gap: 4px; align-items: center; }
+.streak i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--good); }
+.streak i.on { background: var(--good); }
+.sections li.current .sec-row { color: var(--accent); }
+.tries { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tries li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.tries-prompt { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tries-meta { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+
 @media (max-width: 860px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; }

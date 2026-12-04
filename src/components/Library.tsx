@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { load } from "../lib/store";
 import { runScore } from "../lib/grading";
+import { loadMastery, sectionMastery } from "../lib/mastery";
 import type { BrokenFile } from "../lib/library";
 import type { LibraryEntry, Run } from "../lib/types";
 
@@ -9,7 +10,7 @@ type Props = {
   broken: BrokenFile[];
   uploadErrors: BrokenFile[];
   missingRoute: boolean;
-  onOpen: (key: string) => void;
+  onOpen: (key: string, mode?: "test" | "study") => void;
   onFiles: (files: File[]) => void;
   onRemove: (key: string) => void;
   onDismissErrors: () => void;
@@ -73,6 +74,8 @@ export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, o
           const best = load<number | null>("best:" + e.key, null);
           const s = run ? runScore(run) : null;
           const inProgress = s && s.answered > 0 && !run?.finished;
+          const mastery = loadMastery(e.key);
+          const mastered = mastery.studied ? sectionMastery(e.quiz, mastery).reduce((a, x) => a + x.mastered, 0) : null;
           return (
             <article key={e.key} className="set-card">
               <div className="set-meta">
@@ -86,10 +89,15 @@ export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, o
               <div className="set-stats">
                 {inProgress && (
                   <span>
-                    In progress: {s!.answered}/{s!.total}
+                    Test in progress: {s!.answered}/{s!.total}
                   </span>
                 )}
-                {best !== null && <span>Best: {Math.round(best * 100)}%</span>}
+                {mastered !== null && (
+                  <span>
+                    Mastered: {mastered}/{e.quiz.questions.length}
+                  </span>
+                )}
+                {best !== null && <span>Best test: {Math.round(best * 100)}%</span>}
               </div>
               {e.warnings.length > 0 && (
                 <details className="warn">
@@ -105,8 +113,11 @@ export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, o
                 </details>
               )}
               <div className="set-actions">
-                <button className="btn" type="button" onClick={() => onOpen(e.key)}>
-                  {inProgress ? "Continue" : "Start"}
+                <button className="btn" type="button" onClick={() => onOpen(e.key, "study")} title="Section by section; missed questions come back until you get them right 3 times in a row">
+                  {mastery.studied ? "Keep studying" : "Study"}
+                </button>
+                <button className="btn ghost" type="button" onClick={() => onOpen(e.key, "test")} title="Every question once, like an exam">
+                  {inProgress ? "Continue test" : "Test me"}
                 </button>
                 {e.origin === "uploaded" &&
                   (confirming === e.key ? (
