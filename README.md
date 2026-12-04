@@ -2,11 +2,17 @@
 
 A lightweight quiz app (Vite + React + TypeScript, no backend) that plays `.quiz.json` problem sets: instant feedback on wrong answers, escalating hints, partial credit, a "where you struggle" ranking by section, study notes and practice rounds.
 
+Every set has two modes:
+
+- **Study:** one section at a time. Missed questions come back, spaced out, until you get them right 3 times in a row, then a final mixed review. Mastery is saved between sessions, and later sessions start with your weakest sections. Details in [QUIZ_FORMAT.md](./QUIZ_FORMAT.md#study-mode).
+- **Test me:** every question once, in file order, scored like an exam.
+
 ## Run it locally
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
+npm test           # scheduler tests (Vitest)
 ```
 
 ## Deploy to Vercel
@@ -52,8 +58,10 @@ quizzes/                 *.quiz.json files bundled into the build
 scripts/check-quizzes.mjs  `npm run check` validator
 src/lib/validate.js      format rules (shared by the app and the check script)
 src/lib/grading.ts       answer matching, scoring, section stats
+src/lib/study.ts         Study mode scheduler (pure functions, tested in study.test.ts)
+src/lib/mastery.ts       per-question mastery saved between Study sessions
 src/lib/library.ts       loads bundled + uploaded sets
-src/components/          Library, Player, QuestionCard, Results
+src/components/          Library, Player (Test me), StudyPlayer, QuestionCard, Results
 ```
 
 Keyboard: `1–9` pick a choice (toggle for "select all"), `T`/`F` for true/false, `H` for a hint, `Enter` to check or go to the next question.

@@ -19,8 +19,8 @@ Check a file any time with `npm run check -- path/to/file.quiz.json`. The app ru
 |---|---|---|
 | `title` | yes | Shown on the library card and the top bar. |
 | `description` | no | One line on the library card. |
-| `sections` | yes | 3–6 concepts the learner might struggle with. |
-| `questions` | yes | Any number. They play in file order. |
+| `sections` | yes | The concepts or chapters the set covers. 3–6 for a short set; a big exam-prep set can have more (one per chapter or lecture). |
+| `questions` | yes | Any number. In **Test me** they play in file order; **Study** groups them by section. |
 
 ## Sections
 
@@ -28,7 +28,7 @@ Check a file any time with `npm run check -- path/to/file.quiz.json`. The app ru
 { "id": "counting", "title": "Counting", "review": "2–3 sentence study note shown on the results page when the learner scores under 75% here." }
 ```
 
-Sections drive the "Where you struggle" ranking (weakest first) and the "Practice weak sections" round. Name each after one specific concept ("Conditional probability", not "Part 2"). `review` is a short reteach of the concept, not "review this section".
+Sections drive the "Where you struggle" ranking (weakest first), the "Practice weak sections" round, and the units **Study** mode works through one at a time. Name each after one specific concept ("Conditional probability", not "Part 2"). `review` is a short reteach of the concept, not "review this section".
 
 ## Questions
 
@@ -101,3 +101,16 @@ Matching ignores case, punctuation, accents and a leading "a/an/the", nothing el
 - **Scoring:** first try with no hints = 1 point. Each miss −0.3, each hint asked for −0.15, minimum 0.2 once correct.
 - **Results:** sections ranked weakest first, `review` notes for sections under 75%, then "Practice weak sections" or "Retry missed or skipped".
 - Progress saves in the browser, so a refresh doesn't lose your place.
+
+## Study mode
+
+**Test me** plays every question once, like an exam. **Study** drills one section at a time:
+
+- Each section's questions are shuffled, with 2 questions from earlier sections mixed in (ones you've missed before come first).
+- A question you get right on the first try, with no hints, is mastered. If you miss it (or ask for a hint, or reveal the answer), it comes back 2–4 questions later and keeps coming back until you get it right **3 times in a row**. A question is asked at most 8 times per session.
+- When a question comes back, its choices are shuffled so you can't answer from their position.
+- After each section there's a checkpoint with the section's `review` note. **Skip section for now** moves a section to the end of the order.
+- After the last section there's a final mixed review of everything, with skipped and unmastered questions first.
+- Mastery is saved between sessions. Your first session goes in file order. After that, sections you've tried but haven't mastered come first (weakest first), then ones you haven't started, then mastered ones.
+
+Study mode needs nothing extra in the file. It works best when each section is one chapter or concept and has at least 4–5 questions. Uploading a new version of a file resets its mastery.

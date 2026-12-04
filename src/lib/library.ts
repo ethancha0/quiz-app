@@ -48,6 +48,8 @@ export function saveUploaded(entries: LibraryEntry[]): void {
 export function forgetProgress(key: string): void {
   remove("run:" + key);
   remove("best:" + key);
+  remove("mastery:" + key);
+  remove("study:" + key);
 }
 
 /** Reads a dropped or picked file. Uploading the same quiz again replaces the old copy (same key). */
