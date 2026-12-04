@@ -4,7 +4,7 @@ A lightweight quiz app (Vite + React + TypeScript, no backend) that plays `.quiz
 
 Every set has two modes:
 
-- **Study:** one section at a time. Missed questions come back, spaced out, until you get them right 3 times in a row, then a final mixed review. Mastery is saved between sessions, and later sessions start with your weakest sections. Details in [QUIZ_FORMAT.md](./QUIZ_FORMAT.md#study-mode).
+- **Study:** one section at a time. Missed questions come back, spaced out, until you get them right 3 times in a row. Once 5 are waiting, new questions pause until you've cleared them. A final mixed review comes last. Mastery is saved between sessions, and later sessions start with your weakest sections. Details in [QUIZ_FORMAT.md](./QUIZ_FORMAT.md#study-mode).
 - **Test me:** every question once, in file order, scored like an exam.
 
 ## Run it locally

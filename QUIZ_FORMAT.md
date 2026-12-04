@@ -107,7 +107,8 @@ Matching ignores case, punctuation, accents and a leading "a/an/the", nothing el
 **Test me** plays every question once, like an exam. **Study** drills one section at a time:
 
 - Each section's questions are shuffled, with 2 questions from earlier sections mixed in (ones you've missed before come first).
-- A question you get right on the first try, with no hints, is mastered. If you miss it (or ask for a hint, or reveal the answer), it comes back 2–4 questions later and keeps coming back until you get it right **3 times in a row**. A question is asked at most 8 times per session.
+- A question you get right on the first try, with no hints, is mastered. If you miss it (or ask for a hint, or reveal the answer), it goes into your **missed pile**. It comes back 2–4 questions later and keeps coming back until you get it right **3 times in a row**. A question is asked at most 8 times per session.
+- **When the missed pile reaches 5, new questions pause.** You drill only those 5, rotating, never the same one twice in a row, until every one is mastered. Then new questions resume. This keeps what you're learning small enough to hold in short-term memory.
 - When a question comes back, its choices are shuffled so you can't answer from their position.
 - After each section there's a checkpoint with the section's `review` note. **Skip section for now** moves a section to the end of the order.
 - After the last section there's a final mixed review of everything, with skipped and unmastered questions first.

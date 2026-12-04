@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { grade } from "./grading";
 import { emptyMastery, recordAttempt, STREAK_TO_MASTER, type MasteryStore } from "./mastery";
-import { advance, displayQuestion, isClean, MAX_ASKS_PER_SESSION, newStudyRun, nextSection, orderSections, skipSection, type StudyRun } from "./study";
+import {
+  advance,
+  displayQuestion,
+  isClean,
+  isValidRun,
+  MAX_ASKS_PER_SESSION,
+  newStudyRun,
+  nextSection,
+  orderSections,
+  PILE_LIMIT,
+  skipSection,
+  type StudyKind,
+  type StudyRun,
+} from "./study";
 import type { ChoiceQuestion, Quiz } from "./types";
 
 function rngFrom(seed: number) {
@@ -33,35 +46,44 @@ const quiz: Quiz = {
   questions: ["a1", "a2", "a3", "a4"].map((id) => choice(id, "A")).concat(["b1", "b2", "b3"].map((id) => choice(id, "B")), ["c1", "c2"].map((id) => choice(id, "C"))),
 };
 
+/** One big section, for the missed-pile tests. */
+const bigQuiz: Quiz = {
+  title: "Big",
+  sections: [{ id: "L", title: "Lots" }],
+  questions: Array.from({ length: 14 }, (_, i) => choice(`l${i + 1}`, "L")),
+};
+
 type Decide = (qid: string, nthAsk: number) => boolean;
+type Asked = { qid: string; kind: StudyKind; locked: boolean };
 
 /** Answers the current question (clean or revealed), records it, advances. */
-function step(run: StudyRun, store: MasteryStore, clean: boolean, rng: () => number): [StudyRun, MasteryStore] {
-  const cur = run.queue[0];
-  const state = clean
-    ? { ...cur.state, status: "correct" as const }
-    : { ...cur.state, status: "revealed" as const, misses: 1 };
-  const answered: StudyRun = { ...run, queue: [{ ...cur, state }, ...run.queue.slice(1)] };
+function step(run: StudyRun, store: MasteryStore, clean: boolean, rng: () => number, q: Quiz = quiz): [StudyRun, MasteryStore] {
+  const cur = run.current!;
+  const state = clean ? { ...cur.state, status: "correct" as const } : { ...cur.state, status: "revealed" as const, misses: 1 };
+  const answered: StudyRun = { ...run, current: { ...cur, state } };
   const nextStore = recordAttempt(store, cur.qid, isClean(state));
-  return [advance(answered, quiz, nextStore, rng), nextStore];
+  return [advance(answered, q, nextStore, rng), nextStore];
 }
 
-/** Plays until the phase changes; returns the order questions were asked in. */
-function playPhase(run: StudyRun, store: MasteryStore, decide: Decide, rng: () => number) {
+/** Plays until the phase changes; returns what was asked, in order. */
+function playPhase(run: StudyRun, store: MasteryStore, decide: Decide, rng: () => number, q: Quiz = quiz) {
   const phase = run.phase;
-  const asked: string[] = [];
+  const log: Asked[] = [];
   const counts: Record<string, number> = {};
+  let everLocked = false;
   let guard = 0;
-  while (run.phase === phase && run.queue.length && guard++ < 500) {
-    const qid = run.queue[0].qid;
+  while (run.phase === phase && run.current && guard++ < 1000) {
+    const { qid, kind } = run.current;
     counts[qid] = (counts[qid] ?? 0) + 1;
-    asked.push(qid);
-    [run, store] = step(run, store, decide(qid, counts[qid]), rng);
+    log.push({ qid, kind, locked: run.locked });
+    everLocked ||= run.locked;
+    [run, store] = step(run, store, decide(qid, counts[qid]), rng, q);
   }
-  return { run, store, asked, counts };
+  return { run, store, log, asked: log.map((l) => l.qid), counts, everLocked };
 }
 
 const allClean: Decide = () => true;
+const upcoming = (run: StudyRun) => [run.current!, ...run.fresh];
 
 describe("mastery rules", () => {
   it("a question answered cleanly on the first try is mastered at once", () => {
@@ -117,10 +139,10 @@ describe("spacing", () => {
     let run = newStudyRun(quiz, "k", emptyMastery(), rng);
     const res = playPhase(run, emptyMastery(), (qid, n) => !(qid === "a3" && n === 1), rng);
     run = nextSection(res.run, quiz, res.store, rng);
-    const mixed = run.queue.filter((i) => i.kind === "interleave");
+    const mixed = upcoming(run).filter((i) => i.kind === "interleave");
     expect(mixed).toHaveLength(2);
     expect(mixed.map((i) => i.qid)).toContain("a3");
-    expect(run.queue[0].kind).toBe("new");
+    expect(run.current!.kind).toBe("new");
   });
 });
 
@@ -152,7 +174,7 @@ describe("skipping", () => {
     expect(run.sectionOrder[run.sectionIndex]).toBe("A");
     run = skipSection(run, quiz, store, rng);
     expect(run.phase).toBe("final");
-    const firstFour = run.queue.slice(0, 4).map((i) => i.qid).sort();
+    const firstFour = upcoming(run).slice(0, 4).map((i) => i.qid).sort();
     expect(firstFour).toEqual(["a1", "a2", "a3", "a4"]);
   });
 });
@@ -162,15 +184,105 @@ describe("shuffled choices", () => {
     const rng = rngFrom(7);
     let run = newStudyRun(quiz, "k", emptyMastery(), rng);
     let store = emptyMastery();
-    const first = run.queue[0];
+    const first = run.current!;
     expect(first.order).toBeUndefined();
     [run, store] = step(run, store, false, rng);
-    const again = run.queue.find((i) => i.qid === first.qid)!;
+    let guard = 0;
+    while (run.current!.qid !== first.qid && guard++ < 20) [run, store] = step(run, store, true, rng);
+    const again = run.current!;
+    expect(again.qid).toBe(first.qid);
+    expect(again.kind).toBe("relearn");
     expect(again.order).toBeDefined();
     expect(again.order).not.toEqual([0, 1, 2, 3]);
     const shown = displayQuestion(quiz.questions.find((q) => q.id === first.qid)!, again) as ChoiceQuestion;
     const right = shown.choices.findIndex((c) => c.correct);
     expect(grade(shown, right).correct).toBe(true);
     expect(grade(shown, (right + 1) % 4).correct).toBe(false);
+  });
+});
+
+describe(`missed pile (pauses new questions at ${PILE_LIMIT})`, () => {
+  /** Misses the first ask of the first `k` distinct questions seen; everything else is clean. */
+  const missFirst = (k: number): Decide => {
+    const missed = new Set<string>();
+    return (qid, n) => {
+      if (n === 1 && missed.size < k) {
+        missed.add(qid);
+        return false;
+      }
+      return true;
+    };
+  };
+
+  it(`${PILE_LIMIT} misses pause new questions until every one is mastered`, () => {
+    for (let seed = 40; seed < 60; seed++) {
+      const rng = rngFrom(seed);
+      const res = playPhase(newStudyRun(bigQuiz, "k", emptyMastery(), rng), emptyMastery(), missFirst(PILE_LIMIT), rng, bigQuiz);
+      expect(res.everLocked).toBe(true);
+      const lockedAsks = res.log.filter((l) => l.locked);
+      expect(lockedAsks.some((l) => l.kind === "new" || l.kind === "interleave")).toBe(false);
+      // Every missed question ends up mastered, and new questions resume after the pause.
+      const missed = res.log.filter((l) => l.kind === "relearn").map((l) => l.qid);
+      for (const id of new Set(missed)) expect(res.store.questions[id].mastered).toBe(true);
+      const lastLocked = res.log.map((l) => l.locked).lastIndexOf(true);
+      expect(res.log.slice(lastLocked + 1).some((l) => l.kind === "new")).toBe(true);
+      expect(res.run.phase).toBe("checkpoint");
+    }
+  });
+
+  it("while paused, the same question is never asked twice in a row", () => {
+    for (let seed = 60; seed < 80; seed++) {
+      const rng = rngFrom(seed);
+      const res = playPhase(newStudyRun(bigQuiz, "k", emptyMastery(), rng), emptyMastery(), missFirst(PILE_LIMIT + 1), rng, bigQuiz);
+      for (let i = 1; i < res.log.length; i++) if (res.log[i].locked) expect(res.log[i].qid).not.toBe(res.log[i - 1].qid);
+    }
+  });
+
+  it("the pause ends only when the pile is empty", () => {
+    const rng = rngFrom(81);
+    let run = newStudyRun(bigQuiz, "k", emptyMastery(), rng);
+    let store = emptyMastery();
+    const decide = missFirst(PILE_LIMIT);
+    const counts: Record<string, number> = {};
+    let sawUnlock = false;
+    for (let guard = 0; run.phase === "section" && guard < 500; guard++) {
+      const qid = run.current!.qid;
+      counts[qid] = (counts[qid] ?? 0) + 1;
+      const wasLocked = run.locked;
+      [run, store] = step(run, store, decide(qid, counts[qid]), rng, bigQuiz);
+      if (wasLocked && !run.locked) {
+        expect(run.pile).toHaveLength(0);
+        expect(run.notice).toBe("unlocked");
+        sawUnlock = true;
+      }
+      if (run.locked) expect(run.pile.length).toBeGreaterThan(0);
+    }
+    expect(sawUnlock).toBe(true);
+  });
+
+  it("a question that hits the cap leaves the pile, so the pause can't trap you", () => {
+    const rng = rngFrom(90);
+    const never = new Set(["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10", "l11", "l12", "l13", "l14"]);
+    const res = playPhase(newStudyRun(bigQuiz, "k", emptyMastery(), rng), emptyMastery(), (qid) => !never.has(qid), rng, bigQuiz);
+    expect(res.run.phase).toBe("checkpoint");
+    expect(res.run.shaky).toHaveLength(14);
+    expect(Object.values(res.counts).every((n) => n === MAX_ASKS_PER_SESSION)).toBe(true);
+  });
+
+  it(`fewer than ${PILE_LIMIT} misses never pause, and misses still come back among new questions`, () => {
+    const rng = rngFrom(95);
+    const res = playPhase(newStudyRun(bigQuiz, "k", emptyMastery(), rng), emptyMastery(), missFirst(PILE_LIMIT - 2), rng, bigQuiz);
+    expect(res.everLocked).toBe(false);
+    const firstRelearn = res.log.findIndex((l) => l.kind === "relearn");
+    expect(res.log.slice(firstRelearn + 1).some((l) => l.kind === "new")).toBe(true);
+  });
+});
+
+describe("saved sessions", () => {
+  it("rejects a session saved by the old version", () => {
+    const run = newStudyRun(quiz, "k", emptyMastery(), rngFrom(1));
+    expect(isValidRun(run, quiz)).toBe(true);
+    const old = { ...run, version: undefined, queue: [] } as unknown as StudyRun;
+    expect(isValidRun(old, quiz)).toBe(false);
   });
 });
