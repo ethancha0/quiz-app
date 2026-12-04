@@ -10,6 +10,8 @@ type Props = {
   position: number;
   total: number;
   allDone: boolean;
+  /** Replaces "Question X of Y" (Study mode, where questions repeat). */
+  progressLabel?: string;
   /** Returns an error message for unusable input (e.g. "Enter a number"), otherwise null. */
   onSubmit: (a: Answer) => string | null;
   onHint: () => void;
@@ -19,7 +21,7 @@ type Props = {
 
 const KEYS = "123456789";
 
-export function QuestionCard({ q, state, sectionTitle, position, total, allDone, onSubmit, onHint, onReveal, onNext }: Props) {
+export function QuestionCard({ q, state, sectionTitle, position, total, allDone, progressLabel, onSubmit, onHint, onReveal, onNext }: Props) {
   const done = state.status !== "open";
   const hints = q.hints ?? [];
   const [picked, setPicked] = useState<number[]>(() => (q.type === "multi" && Array.isArray(state.final) ? state.final : []));
@@ -79,9 +81,7 @@ export function QuestionCard({ q, state, sectionTitle, position, total, allDone,
     <article className="card" aria-live="polite">
       <div className="meta">
         <span className="tag">{sectionTitle}</span>
-        <span>
-          Question {position} of {total}
-        </span>
+        <span>{progressLabel ?? `Question ${position} of ${total}`}</span>
       </div>
 
       {q.context && (

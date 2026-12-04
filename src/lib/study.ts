@@ -1,5 +1,7 @@
-// Study mode scheduler: one section at a time, misses re-asked with spacing until mastered,
-// a couple of earlier questions mixed into each section, then a final mixed review.
+// Study mode scheduler: one section at a time, a couple of earlier questions mixed into each
+// section, then a final mixed review. Missed questions go into a "missed pile" and come back
+// spaced out; once the pile holds PILE_LIMIT questions, new questions are paused until every
+// question in the pile is mastered (Quizlet Learn / Duolingo style).
 // Everything here is pure: pass in the mastery store and a random source, get a new run back.
 
 import { freshState } from "./grading";
@@ -16,8 +18,12 @@ export const CLEAN_GAP: [number, number] = [3, 5];
 export const MAX_ASKS_PER_SESSION = 8;
 /** Questions from earlier sections mixed into each new section. */
 export const INTERLEAVE_PER_SECTION = 2;
+/** Missed questions in the pile that pause new questions until the pile is cleared. */
+export const PILE_LIMIT = 5;
+/** While paused, at least this many other questions sit between two asks of the same question. */
+export const LOCK_MIN_GAP = 2;
 
-export type StudyKind = "new" | "relearn" | "interleave" | "final";
+export type StudyKind = "new" | "relearn" | "interleave" | "spacer" | "final";
 
 export type StudyItem = {
   /** Unique per attempt; used as the React key so a repeated question starts fresh. */
@@ -29,15 +35,35 @@ export type StudyItem = {
   state: QuestionState;
 };
 
+export type PileEntry = {
+  qid: string;
+  /** Step at which it's due again (while not paused). */
+  dueAt: number;
+  /** Step at which it was last asked. */
+  lastAsked: number;
+};
+
 export type StudyPhase = "section" | "checkpoint" | "final" | "done";
 
 export type StudyRun = {
+  version: 2;
   quizKey: string;
   phase: StudyPhase;
   sectionOrder: string[];
   sectionIndex: number;
-  /** queue[0] is the current question. */
-  queue: StudyItem[];
+  /** Questions asked so far in this phase. */
+  step: number;
+  current: StudyItem | null;
+  /** Not-yet-asked items for this phase (new, mixed-in or final), in order. */
+  fresh: StudyItem[];
+  /** Missed questions not yet mastered. */
+  pile: PileEntry[];
+  /** True while new questions are paused because the pile filled up. */
+  locked: boolean;
+  /** Questions mastered during the current pause; used as spacers. */
+  clearedInLock: string[];
+  /** Set for one question after a pause ends, so the UI can say so. */
+  notice?: "unlocked";
   /** Finished attempts in the current phase (for the checkpoint summary). */
   done: StudyItem[];
   /** Times each question has been asked this session. */
@@ -111,7 +137,7 @@ export function orderSections(quiz: Quiz, store: MasteryStore): string[] {
     .map(({ s }) => s.id);
 }
 
-// ---------- building phases ----------
+// ---------- choosing the next question ----------
 
 /** Up to n questions from sections already covered this session: ever-missed first, then least recently seen. */
 export function pickInterleave(run: StudyRun, c: Ctx, n: number): string[] {
@@ -129,21 +155,79 @@ export function pickInterleave(run: StudyRun, c: Ctx, n: number): string[] {
     .slice(0, n);
 }
 
+/** A mastered question to sit between two asks of the same question. Prefers ones just cleared from the pile. */
+function pickSpacer(run: StudyRun, c: Ctx, avoid: string): string | null {
+  const inPile = new Set(run.pile.map((p) => p.qid));
+  const ok = (id: string) => id !== avoid && !inPile.has(id) && getMastery(c.store, id).mastered;
+  const cleared = shuffle(run.clearedInLock.filter(ok), c.rng);
+  if (cleared.length) return cleared[0];
+  const section = c.byId.get(avoid)?.section;
+  const same = shuffle(c.quiz.questions.filter((q) => q.section === section && ok(q.id)), c.rng);
+  if (same.length) return same[0].id;
+  const any = shuffle(c.quiz.questions.filter((q) => ok(q.id)), c.rng);
+  return any.length ? any[0].id : null;
+}
+
+/** Asks a pile question: makes a fresh attempt and stamps when it was asked. */
+function askFromPile(r: StudyRun, c: Ctx, qid: string): StudyRun {
+  const [r2, item] = makeItem(r, c, qid, r.phase === "final" ? "final" : "relearn");
+  return { ...r2, current: item, pile: r2.pile.map((p) => (p.qid === qid ? { ...p, lastAsked: r2.step } : p)) };
+}
+
+function askSpacerOr(r: StudyRun, c: Ctx, fallback: string, last: string | null): StudyRun {
+  const spacer = pickSpacer(r, c, last ?? fallback);
+  if (!spacer) return askFromPile(r, c, fallback);
+  const [r2, item] = makeItem(r, c, spacer, "spacer");
+  return { ...r2, current: item };
+}
+
+/** Sets `current` to the next question, or ends the phase when nothing is left. */
+function pickNext(run: StudyRun, c: Ctx, last: string | null): StudyRun {
+  const r: StudyRun = { ...run, current: null };
+  const byLastAsked = [...r.pile].sort((a, b) => a.lastAsked - b.lastAsked);
+
+  if (r.locked && r.pile.length) {
+    const ready = byLastAsked.find((p) => p.qid !== last && r.step - p.lastAsked - 1 >= LOCK_MIN_GAP);
+    if (ready) return askFromPile(r, c, ready.qid);
+    return askSpacerOr(r, c, byLastAsked.find((p) => p.qid !== last)?.qid ?? byLastAsked[0].qid, last);
+  }
+
+  const due = [...r.pile].sort((a, b) => a.dueAt - b.dueAt).find((p) => p.dueAt <= r.step && p.qid !== last);
+  if (due) return askFromPile(r, c, due.qid);
+
+  if (r.fresh.length) {
+    const [item, ...rest] = r.fresh;
+    return { ...r, current: item, fresh: rest };
+  }
+
+  if (r.pile.length) {
+    const soonest = [...r.pile].sort((a, b) => a.dueAt - b.dueAt).find((p) => p.qid !== last);
+    if (soonest) return askFromPile(r, c, soonest.qid);
+    return askSpacerOr(r, c, r.pile[0].qid, last);
+  }
+
+  return { ...r, phase: r.phase === "section" ? "checkpoint" : "done" };
+}
+
+// ---------- building phases ----------
+
+const resetPhase = (run: StudyRun): StudyRun => ({ ...run, step: 0, current: null, fresh: [], pile: [], locked: false, clearedInLock: [], notice: undefined, done: [] });
+
 function startSection(run: StudyRun, c: Ctx, index: number): StudyRun {
-  let r: StudyRun = { ...run, phase: "section", sectionIndex: index, queue: [], done: [] };
-  const queue: StudyItem[] = [];
+  let r: StudyRun = { ...resetPhase(run), phase: "section", sectionIndex: index };
+  const fresh: StudyItem[] = [];
   for (const id of shuffle(sectionQuestionIds(c.quiz, r.sectionOrder[index]), c.rng)) {
     const [r2, item] = makeItem(r, c, id, "new");
     r = r2;
-    queue.push(item);
+    fresh.push(item);
   }
   for (const id of pickInterleave(r, c, INTERLEAVE_PER_SECTION)) {
     const [r2, item] = makeItem(r, c, id, "interleave");
     r = r2;
-    const pos = queue.length ? randInt(c.rng, 1, queue.length) : 0;
-    queue.splice(pos, 0, item);
+    const pos = fresh.length ? randInt(c.rng, 1, fresh.length) : 0;
+    fresh.splice(pos, 0, item);
   }
-  return { ...r, queue };
+  return pickNext({ ...r, fresh }, c, null);
 }
 
 function startFinal(run: StudyRun, c: Ctx): StudyRun {
@@ -151,23 +235,29 @@ function startFinal(run: StudyRun, c: Ctx): StudyRun {
   const all = c.quiz.questions;
   const isPriority = (q: Question) => skipped.has(q.section) || !getMastery(c.store, q.id).mastered;
   const ids = [...shuffle(all.filter(isPriority), c.rng), ...shuffle(all.filter((q) => !isPriority(q)), c.rng)].map((q) => q.id);
-  let r: StudyRun = { ...run, phase: "final", queue: [], done: [] };
-  const queue: StudyItem[] = [];
+  let r: StudyRun = { ...resetPhase(run), phase: "final" };
+  const fresh: StudyItem[] = [];
   for (const id of ids) {
     const [r2, item] = makeItem(r, c, id, "final");
     r = r2;
-    queue.push(item);
+    fresh.push(item);
   }
-  return queue.length ? { ...r, queue } : { ...r, phase: "done" };
+  return pickNext({ ...r, fresh }, c, null);
 }
 
 export function newStudyRun(quiz: Quiz, quizKey: string, store: MasteryStore, rng: Rng = Math.random): StudyRun {
   const base: StudyRun = {
+    version: 2,
     quizKey,
     phase: "section",
     sectionOrder: orderSections(quiz, store),
     sectionIndex: 0,
-    queue: [],
+    step: 0,
+    current: null,
+    fresh: [],
+    pile: [],
+    locked: false,
+    clearedInLock: [],
     done: [],
     asked: {},
     skipped: [],
@@ -180,55 +270,36 @@ export function newStudyRun(quiz: Quiz, quizKey: string, store: MasteryStore, rn
 
 // ---------- moving through a session ----------
 
-/** A mastered question to sit between two asks of the same question, when nothing else is left. */
-function pickSpacer(run: StudyRun, c: Ctx, avoid: string): string | null {
-  const queued = new Set(run.queue.map((i) => i.qid));
-  const ok = (q: Question) => q.id !== avoid && !queued.has(q.id) && getMastery(c.store, q.id).mastered;
-  const section = c.byId.get(avoid)?.section;
-  const same = shuffle(c.quiz.questions.filter((q) => q.section === section && ok(q)), c.rng);
-  if (same.length) return same[0].id;
-  const any = shuffle(c.quiz.questions.filter(ok), c.rng);
-  return any.length ? any[0].id : null;
-}
-
 /**
  * Called when the learner presses Next on a finished question. The mastery store must already
- * include this attempt. Re-queues the question if it isn't mastered yet, then moves on.
+ * include this attempt. Updates the missed pile (and the pause), then picks the next question.
  */
 export function advance(run: StudyRun, quiz: Quiz, store: MasteryStore, rng: Rng = Math.random): StudyRun {
-  if ((run.phase !== "section" && run.phase !== "final") || run.queue.length === 0) return run;
+  const cur = run.current;
+  if ((run.phase !== "section" && run.phase !== "final") || !cur || cur.state.status === "open") return run;
   const c = ctx(quiz, store, rng);
-  const [cur, ...rest] = run.queue;
-  if (cur.state.status === "open") return run;
 
   const count = (run.asked[cur.qid] ?? 0) + 1;
-  let r: StudyRun = { ...run, queue: rest, done: [...run.done, cur], asked: { ...run.asked, [cur.qid]: count } };
+  const step = run.step + 1;
+  let r: StudyRun = { ...run, step, notice: undefined, done: [...run.done, cur], asked: { ...run.asked, [cur.qid]: count } };
   const m = getMastery(store, cur.qid);
+  const wasInPile = r.pile.some((p) => p.qid === cur.qid);
 
   if (m.mastered) {
-    r = { ...r, shaky: r.shaky.filter((id) => id !== cur.qid) };
+    r = { ...r, pile: r.pile.filter((p) => p.qid !== cur.qid), shaky: r.shaky.filter((id) => id !== cur.qid) };
+    if (r.locked && wasInPile) r = { ...r, clearedInLock: [...r.clearedInLock, cur.qid] };
   } else if (count < MAX_ASKS_PER_SESSION) {
-    const gap = randInt(rng, ...(isClean(cur.state) ? CLEAN_GAP : MISS_GAP));
-    let queue = [...r.queue];
-    if (queue.length === 0) {
-      const spacer = pickSpacer(r, c, cur.qid);
-      if (spacer) {
-        const [r2, item] = makeItem(r, c, spacer, "interleave");
-        r = r2;
-        queue = [item];
-      }
-    }
-    const [r2, again] = makeItem(r, c, cur.qid, r.phase === "final" ? "final" : "relearn");
-    r = r2;
-    const pos = Math.min(gap, queue.length);
-    queue.splice(pos, 0, again);
-    r = { ...r, queue };
-  } else if (!r.shaky.includes(cur.qid)) {
-    r = { ...r, shaky: [...r.shaky, cur.qid] };
+    const dueAt = step + randInt(rng, ...(isClean(cur.state) ? CLEAN_GAP : MISS_GAP));
+    const entry: PileEntry = { qid: cur.qid, dueAt, lastAsked: run.step };
+    r = { ...r, pile: wasInPile ? r.pile.map((p) => (p.qid === cur.qid ? entry : p)) : [...r.pile, entry] };
+  } else {
+    r = { ...r, pile: r.pile.filter((p) => p.qid !== cur.qid), shaky: r.shaky.includes(cur.qid) ? r.shaky : [...r.shaky, cur.qid] };
   }
 
-  if (r.queue.length === 0) r = { ...r, phase: r.phase === "section" ? "checkpoint" : "done" };
-  return r;
+  if (!r.locked && r.pile.length >= PILE_LIMIT) r = { ...r, locked: true, clearedInLock: [] };
+  else if (r.locked && r.pile.length === 0) r = { ...r, locked: false, clearedInLock: [], notice: "unlocked" };
+
+  return pickNext(r, c, cur.qid);
 }
 
 /** From the checkpoint screen: on to the next section, or the final review after the last one. */
@@ -241,6 +312,7 @@ export function nextSection(run: StudyRun, quiz: Quiz, store: MasteryStore, rng:
 /**
  * "Skip for now": the section moves to the end of the order (once) and its questions go first
  * in the final review. Skipping it a second time, or skipping the last section, just moves on.
+ * Anything left in the missed pile is unmastered, so it also comes first in the final review.
  */
 export function skipSection(run: StudyRun, quiz: Quiz, store: MasteryStore, rng: Rng = Math.random): StudyRun {
   if (run.phase !== "section") return run;
@@ -248,7 +320,7 @@ export function skipSection(run: StudyRun, quiz: Quiz, store: MasteryStore, rng:
   const id = run.sectionOrder[run.sectionIndex];
   const again = run.skipped.includes(id);
   const last = run.sectionIndex === run.sectionOrder.length - 1;
-  let r: StudyRun = { ...run, queue: [], skipped: again ? run.skipped : [...run.skipped, id] };
+  let r: StudyRun = { ...run, skipped: again ? run.skipped : [...run.skipped, id] };
   if (again || last) return nextSection(r, quiz, store, rng);
   const order = [...run.sectionOrder.slice(0, run.sectionIndex), ...run.sectionOrder.slice(run.sectionIndex + 1), id];
   r = { ...r, sectionOrder: order };
@@ -256,12 +328,13 @@ export function skipSection(run: StudyRun, quiz: Quiz, store: MasteryStore, rng:
 }
 
 /** Ends the final review early. */
-export const endReview = (run: StudyRun): StudyRun => ({ ...run, phase: "done", queue: [] });
+export const endReview = (run: StudyRun): StudyRun => ({ ...run, phase: "done", current: null, fresh: [], pile: [], locked: false });
 
-/** A saved run is only reused if it still matches the quiz (the file may have changed). */
+/** A saved run is only reused if it's this version and still matches the quiz (the file may have changed). */
 export function isValidRun(run: StudyRun | null, quiz: Quiz): run is StudyRun {
-  if (!run || !Array.isArray(run.queue) || !Array.isArray(run.sectionOrder) || !Array.isArray(run.done)) return false;
+  if (!run || run.version !== 2 || !Array.isArray(run.fresh) || !Array.isArray(run.pile) || !Array.isArray(run.sectionOrder) || !Array.isArray(run.done)) return false;
   const q = new Set(quiz.questions.map((x) => x.id));
   const s = new Set(quiz.sections.map((x) => x.id));
-  return run.sectionOrder.every((id) => s.has(id)) && [...run.queue, ...run.done].every((i) => q.has(i.qid));
+  const items = [...run.fresh, ...run.done, ...(run.current ? [run.current] : [])];
+  return run.sectionOrder.every((id) => s.has(id)) && items.every((i) => q.has(i.qid)) && run.pile.every((p) => q.has(p.qid));
 }
