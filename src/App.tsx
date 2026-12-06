@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Library } from "./components/Library";
 import { Player } from "./components/Player";
 import { StudyPlayer } from "./components/StudyPlayer";
-import { loadBundled, loadUploaded, readQuizFile, saveUploaded, forgetProgress, type BrokenFile } from "./lib/library";
+import { applyAddition, loadBundled, loadUploaded, readQuizFile, saveUploaded, forgetProgress, type Addition, type BrokenFile, type MergeResult } from "./lib/library";
 import type { LibraryEntry } from "./lib/types";
 
 type Mode = "test" | "study";
@@ -14,7 +14,7 @@ function currentRoute(): Route {
 }
 
 export default function App() {
-  const bundled = useMemo(loadBundled, []);
+  const [bundled, setBundled] = useState(loadBundled);
   const [uploaded, setUploaded] = useState<LibraryEntry[]>(loadUploaded);
   const [route, setRoute] = useState<Route>(currentRoute);
   const [uploadErrors, setUploadErrors] = useState<BrokenFile[]>([]);
@@ -54,6 +54,24 @@ export default function App() {
     }
   }, []);
 
+  /** Adds or updates questions in a set, keeping progress. Returns what changed (or why it couldn't). */
+  const addQuestions = (key: string, addition: Addition): MergeResult | null => {
+    const entry = entries.find((e) => e.key === key);
+    if (!entry) return null;
+    const { entry: next, result } = applyAddition(entry, addition);
+    if (!next) return result;
+    if (next.origin === "uploaded") {
+      setUploaded((prev) => {
+        const list = prev.map((p) => (p.key === key ? next : p));
+        saveUploaded(list);
+        return list;
+      });
+    } else {
+      setBundled((prev) => ({ ...prev, entries: prev.entries.map((p) => (p.key === key ? next : p)) }));
+    }
+    return result;
+  };
+
   const removeUpload = (key: string) => {
     setUploaded((prev) => {
       const next = prev.filter((p) => p.key !== key);
@@ -84,6 +102,8 @@ export default function App() {
       e.preventDefault();
       depth = 0;
       setDragging(false);
+      // Dropped on a set's "Add questions" panel: that panel reads the file itself.
+      if (e.target instanceof Element && e.target.closest("[data-add-questions]")) return;
       const files = Array.from(e.dataTransfer?.files ?? []);
       if (files.length) void addFiles(files);
     };
@@ -116,6 +136,7 @@ export default function App() {
           onOpen={open}
           onFiles={addFiles}
           onRemove={removeUpload}
+          onAddQuestions={addQuestions}
           onDismissErrors={() => setUploadErrors([])}
         />
       )}

@@ -343,6 +343,53 @@ export function skipSection(run: StudyRun, quiz: Quiz, store: MasteryStore, rng:
   return startSection(r, c, run.sectionIndex);
 }
 
+/**
+ * Brings a saved session up to date after questions were added to or changed in the set.
+ * New questions in the section being studied are mixed into what's left of it; during the final
+ * review they go first. Later sections pick new questions up when they start, and new questions in
+ * sections already covered are unmastered, so the final review asks them first. New sections are
+ * added to the end of the order. A changed question that hasn't been answered yet starts fresh.
+ */
+export function addToStudyRun(run: StudyRun, quiz: Quiz, store: MasteryStore, added: string[], updated: string[], rng: Rng = Math.random): StudyRun {
+  const c = ctx(quiz, store, rng);
+  const changed = new Set(updated);
+  const refresh = (it: StudyItem): StudyItem => {
+    if (!changed.has(it.qid)) return it;
+    // The old choice shuffle may not fit the new choices.
+    const { order: _order, before: _before, ...rest } = it;
+    return { ...rest, state: freshState() };
+  };
+  let r: StudyRun = { ...run, fresh: run.fresh.map(refresh), current: run.current && run.current.state.status === "open" ? refresh(run.current) : run.current };
+
+  if (r.phase === "section" || r.phase === "checkpoint") {
+    const listed = new Set(r.sectionOrder);
+    const fresh = orderSections(quiz, store).filter((id) => !listed.has(id));
+    if (fresh.length) r = { ...r, sectionOrder: [...r.sectionOrder, ...fresh] };
+  }
+
+  const queued = new Set([...r.fresh.map((i) => i.qid), ...(r.current ? [r.current.qid] : []), ...r.pile.map((p) => p.qid)]);
+  const known = added.filter((id) => c.byId.has(id) && !queued.has(id));
+  if (r.phase === "section") {
+    const section = r.sectionOrder[r.sectionIndex];
+    const fresh = [...r.fresh];
+    for (const id of shuffle(known.filter((id) => c.byId.get(id)?.section === section), rng)) {
+      const [r2, item] = makeItem(r, c, id, "new");
+      r = r2;
+      fresh.splice(randInt(rng, 0, fresh.length), 0, item);
+    }
+    r = { ...r, fresh };
+  } else if (r.phase === "final") {
+    const first: StudyItem[] = [];
+    for (const id of shuffle(known, rng)) {
+      const [r2, item] = makeItem(r, c, id, "final");
+      r = r2;
+      first.push(item);
+    }
+    r = { ...r, fresh: [...first, ...r.fresh] };
+  }
+  return r;
+}
+
 /** Ends the final review early. */
 export const endReview = (run: StudyRun): StudyRun => ({ ...run, phase: "done", current: null, fresh: [], pile: [], locked: false });
 

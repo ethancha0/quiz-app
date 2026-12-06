@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { grade } from "./grading";
 import { emptyMastery, recordAttempt, STREAK_TO_MASTER, type MasteryStore } from "./mastery";
 import {
+  addToStudyRun,
   advance,
   attemptOutcome,
   displayQuestion,
@@ -353,5 +354,66 @@ describe("saved sessions", () => {
     expect(isValidRun(run, quiz)).toBe(true);
     const old = { ...run, version: undefined, queue: [] } as unknown as StudyRun;
     expect(isValidRun(old, quiz)).toBe(false);
+  });
+});
+
+describe("adding questions to a session in progress", () => {
+  const withAdded = (q: Quiz, extra: ChoiceQuestion[], sections = q.sections): Quiz => ({ ...q, sections, questions: [...q.questions, ...extra] });
+
+  it("mixes new questions for the current section into what's left of it", () => {
+    const rng = rngFrom(30);
+    let run = newStudyRun(quiz, "k", emptyMastery(), rng);
+    let store = emptyMastery();
+    [run, store] = step(run, store, true, rng);
+    const bigger = withAdded(quiz, [choice("a5", "A"), choice("a6", "A"), choice("b9", "B")]);
+    const next = addToStudyRun(run, bigger, store, ["a5", "a6", "b9"], [], rng);
+    expect(isValidRun(next, bigger)).toBe(true);
+    const ids = upcoming(next).map((i) => i.qid);
+    expect(ids).toContain("a5");
+    expect(ids).toContain("a6");
+    expect(ids).not.toContain("b9");
+    const res = playPhase(next, store, allClean, rng, bigger);
+    expect(res.run.phase).toBe("checkpoint");
+    expect(res.asked).toEqual(expect.arrayContaining(["a5", "a6"]));
+    // Later sections pick their new questions up when they start.
+    const sectionB = nextSection(res.run, bigger, res.store, rng);
+    expect(upcoming(sectionB).map((i) => i.qid)).toContain("b9");
+  });
+
+  it("puts new questions first in the final review", () => {
+    const rng = rngFrom(31);
+    let run = newStudyRun(quiz, "k", emptyMastery(), rng);
+    let store = emptyMastery();
+    for (let i = 0; i < 3; i++) {
+      const res = playPhase(run, store, allClean, rng);
+      run = nextSection(res.run, quiz, res.store, rng);
+      store = res.store;
+    }
+    expect(run.phase).toBe("final");
+    const bigger = withAdded(quiz, [choice("c3", "C")]);
+    const next = addToStudyRun(run, bigger, store, ["c3"], [], rng);
+    expect(next.fresh[0].qid).toBe("c3");
+    expect(next.fresh[0].kind).toBe("final");
+  });
+
+  it("adds a new section to the end of the order", () => {
+    const rng = rngFrom(32);
+    const run = newStudyRun(quiz, "k", emptyMastery(), rng);
+    const bigger = withAdded(quiz, [choice("d1", "D")], [...quiz.sections, { id: "D", title: "Section D" }]);
+    const next = addToStudyRun(run, bigger, emptyMastery(), ["d1"], [], rng);
+    expect(next.sectionOrder).toEqual(["A", "B", "C", "D"]);
+    expect(isValidRun(next, bigger)).toBe(true);
+  });
+
+  it("starts a changed question fresh, dropping its old choice shuffle", () => {
+    const rng = rngFrom(33);
+    const run = newStudyRun(quiz, "k", emptyMastery(), rng);
+    const target = run.fresh[0];
+    const shuffled: StudyRun = { ...run, fresh: [{ ...target, order: [3, 2, 1, 0], state: { ...target.state, hintsShown: 1 } }, ...run.fresh.slice(1)] };
+    const edited: Quiz = { ...quiz, questions: quiz.questions.map((q) => (q.id === target.qid ? { ...q, choices: (q as ChoiceQuestion).choices.slice(0, 2) } : q)) };
+    const next = addToStudyRun(shuffled, edited, emptyMastery(), [], [target.qid], rng);
+    expect(next.fresh[0].order).toBeUndefined();
+    expect(next.fresh[0].state.hintsShown).toBe(0);
+    expect(next.fresh.length).toBe(run.fresh.length);
   });
 });

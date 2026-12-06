@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { load } from "../lib/store";
 import { runScore } from "../lib/grading";
 import { loadMastery, sectionMastery } from "../lib/mastery";
-import type { BrokenFile } from "../lib/library";
+import type { Addition, BrokenFile, MergeResult } from "../lib/library";
+import { AddQuestions } from "./AddQuestions";
 import type { LibraryEntry, Run } from "../lib/types";
 
 type Props = {
@@ -14,11 +15,14 @@ type Props = {
   onFiles: (files: File[]) => void;
   onRemove: (key: string) => void;
   onDismissErrors: () => void;
+  onAddQuestions: (key: string, addition: Addition) => MergeResult | null;
 };
 
-export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, onFiles, onRemove, onDismissErrors }: Props) {
+export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, onFiles, onRemove, onDismissErrors, onAddQuestions }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [added, setAdded] = useState<{ key: string; message: string } | null>(null);
 
   return (
     <div className="page library">
@@ -77,7 +81,7 @@ export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, o
           const mastery = loadMastery(e.key);
           const mastered = mastery.studied ? sectionMastery(e.quiz, mastery).reduce((a, x) => a + x.mastered, 0) : null;
           return (
-            <article key={e.key} className="set-card">
+            <article key={e.key} className={`set-card${adding === e.key ? " adding" : ""}`}>
               <div className="set-meta">
                 <span>
                   {e.quiz.questions.length} questions · {e.quiz.sections.length} sections
@@ -119,6 +123,18 @@ export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, o
                 <button className="btn ghost" type="button" onClick={() => onOpen(e.key, "test")} title="Every question once, like an exam">
                   {inProgress ? "Continue test" : "Test me"}
                 </button>
+                <button
+                  className="btn ghost"
+                  type="button"
+                  aria-expanded={adding === e.key}
+                  title="Paste or choose JSON with new or changed questions; your progress is kept"
+                  onClick={() => {
+                    setAdding(adding === e.key ? null : e.key);
+                    setAdded(null);
+                  }}
+                >
+                  Add questions
+                </button>
                 {e.origin === "uploaded" &&
                   (confirming === e.key ? (
                     <>
@@ -135,6 +151,22 @@ export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, o
                     </button>
                   ))}
               </div>
+              {added?.key === e.key && (
+                <p className="add-q-done" role="status">
+                  {added.message}
+                </p>
+              )}
+              {adding === e.key && (
+                <AddQuestions
+                  entry={e}
+                  onAdd={(addition) => onAddQuestions(e.key, addition)}
+                  onDone={(message) => {
+                    setAdding(null);
+                    setAdded({ key: e.key, message });
+                  }}
+                  onCancel={() => setAdding(null)}
+                />
+              )}
             </article>
           );
         })}

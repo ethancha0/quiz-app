@@ -233,3 +233,16 @@ th.n, td.n { text-align: right; font-family: var(--mono); }
 .smooth-caret { position: absolute; left: 0; top: 0; width: 2px; border-radius: 1px; background: var(--fg); pointer-events: none; opacity: 0; z-index: 1; will-change: transform; transition: transform 80ms cubic-bezier(0.2, 0.7, 0.3, 1), height 80ms ease-out; }
 .smooth-caret.on { animation: caret-blink 1.06s ease-in-out 0.5s infinite; }
 @keyframes caret-blink { 0%, 40% { opacity: 1; } 50%, 90% { opacity: 0; } 100% { opacity: 1; } }
+
+/* Add questions panel on a library card (AddQuestions.tsx). */
+.set-card.adding { grid-column: 1 / -1; }
+.add-q { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.add-q-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.add-q-box { position: relative; }
+.add-q textarea { display: block; width: 100%; min-height: 160px; resize: vertical; box-sizing: border-box; font-family: var(--mono); font-size: 0.82rem; line-height: 1.5; color: var(--fg); background: var(--sunk); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.add-q textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.add-q-help summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.add-q-help p { font-size: 0.85rem; color: var(--muted); margin: 6px 0; }
+.add-q-help pre { font-family: var(--mono); font-size: 0.75rem; background: var(--sunk); border-radius: 8px; padding: 8px 10px; overflow-x: auto; margin: 0; white-space: pre; }
+.add-q-summary { font-weight: 600; margin: 0; }
+.add-q-done { color: var(--good); font-weight: 600; font-size: 0.9rem; margin: 0; }

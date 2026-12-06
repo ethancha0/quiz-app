@@ -115,4 +115,24 @@ Matching ignores case, punctuation, accents and a leading "a/an/the", nothing el
 - After the last section there's a final mixed review of everything, with skipped and unmastered questions first.
 - Mastery is saved between sessions. Your first session goes in file order. After that, sections you've tried but haven't mastered come first (weakest first), then ones you haven't started, then mastered ones.
 
-Study mode needs nothing extra in the file. It works best when each section is one chapter or concept and has at least 4–5 questions. Uploading a new version of a file resets its mastery.
+Study mode needs nothing extra in the file. It works best when each section is one chapter or concept and has at least 4–5 questions. Uploading a new version of a file resets its mastery. To add to a set without losing progress, use **Add questions** (below).
+
+## Adding questions to a set
+
+Every set in the library has an **Add questions** button. Paste JSON into the box, choose a file, or drop one on the box. The panel shows what will change before you add anything. Three shapes work:
+
+```json
+{ "sections": [ ... ], "questions": [ ... ] }
+```
+
+- `sections` is optional. Include it only when a new question needs a section the set doesn't have yet.
+- A whole `.quiz.json` file works too. Its `title` and `description` are ignored.
+- So does a bare array of questions: `[ { ... }, { ... } ]`.
+
+The questions use the same format and checks as a full file.
+
+- **New id:** the question is added. If the section is the one you're studying, it's mixed into what's left of that section. Otherwise it comes up when its section starts, or first in the final review. A test in progress on the full set gets it at the end.
+- **Id already in the set:** the new version replaces the old one. Its mastery and flag are kept. A test in progress asks it again, and Study uses the new version from then on.
+- **Section id already in the set:** updates that section's title and review note.
+
+Mastery, flags and notes are all kept. Additions to an uploaded set are saved with that set in this browser. Additions to a built-in set from `/quizzes` are also saved only in this browser. To make them permanent for everyone, put the questions in the file in `/quizzes`. If the file later gets a question with the same id as one you added, the file's version wins.
