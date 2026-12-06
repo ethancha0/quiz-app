@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { grade } from "./grading";
-import { emptyMastery, recordAttempt, STREAK_TO_MASTER, type MasteryStore } from "./mastery";
+import { emptyMastery, getMastery, GUESSABLE_STREAK, isGuessable, isMastered, recordAttempt, setExamDate, STREAK_TO_MASTER, type MasteryStore } from "./mastery";
 import {
   addToStudyRun,
   advance,
@@ -65,7 +65,7 @@ function step(run: StudyRun, store: MasteryStore, answer: boolean | "unsure", rn
     ? { ...cur.state, status: "correct" as const, ...(answer === "unsure" ? { unsure: true } : {}) }
     : { ...cur.state, status: "revealed" as const, misses: 1 };
   const answered: StudyRun = { ...run, current: { ...cur, state } };
-  const nextStore = recordAttempt(store, cur.qid, attemptOutcome(state));
+  const nextStore = recordAttempt(store, cur.qid, attemptOutcome(state), { guessable: isGuessable(q.questions.find((x) => x.id === cur.qid)) });
   return [advance(answered, q, nextStore, rng), nextStore];
 }
 
@@ -90,14 +90,27 @@ const allClean: Decide = () => true;
 const upcoming = (run: StudyRun) => [run.current!, ...run.fresh];
 
 describe("mastery rules", () => {
-  it("a question answered cleanly on the first try is mastered at once", () => {
+  it(`a never-missed multiple-choice question needs ${GUESSABLE_STREAK} clean answers, and the re-asks don't pause new questions`, () => {
     const rng = rngFrom(1);
     const run = newStudyRun(quiz, "k", emptyMastery(), rng);
     expect(run.sectionOrder).toEqual(["A", "B", "C"]);
     const res = playPhase(run, emptyMastery(), allClean, rng);
     expect(res.run.phase).toBe("checkpoint");
-    expect(res.asked.sort()).toEqual(["a1", "a2", "a3", "a4"]);
+    expect(res.everLocked).toBe(false);
+    expect(res.counts).toEqual({ a1: GUESSABLE_STREAK, a2: GUESSABLE_STREAK, a3: GUESSABLE_STREAK, a4: GUESSABLE_STREAK });
     expect(Object.values(res.store.questions).every((m) => m.mastered)).toBe(true);
+  });
+
+  it("a never-missed question you can't guess (a number answer) is mastered by its first clean answer", () => {
+    const numQuiz: Quiz = {
+      title: "N",
+      sections: [{ id: "N", title: "Numbers" }],
+      questions: [{ id: "n1", section: "N", type: "number", prompt: "n1", answer: 2 } as Quiz["questions"][number]],
+    };
+    const rng = rngFrom(2);
+    const res = playPhase(newStudyRun(numQuiz, "k", emptyMastery(), rng), emptyMastery(), allClean, rng, numQuiz);
+    expect(res.counts).toEqual({ n1: 1 });
+    expect(res.store.questions.n1.mastered).toBe(true);
   });
 
   it(`a missed question needs ${STREAK_TO_MASTER} clean answers in a row`, () => {
@@ -156,9 +169,9 @@ describe("section order", () => {
     expect(orderSections(quiz, store)).toEqual(["A", "B", "C"]);
     store = recordAttempt(store, "b1", "clean");
     store = recordAttempt(store, "b2", "clean");
-    store = recordAttempt(store, "b3", "clean"); // B fully mastered
+    store = recordAttempt(store, "b3", "clean"); // B fully mastered: nothing to ask, left out
     store = recordAttempt(store, "a1", "miss"); // A tried, weak
-    expect(orderSections(quiz, store)).toEqual(["A", "C", "B"]);
+    expect(orderSections(quiz, store)).toEqual(["A", "C"]);
   });
 });
 
@@ -326,7 +339,9 @@ describe("unsure (right, but flagged as a guess)", () => {
       const res = playPhase(newStudyRun(bigQuiz, "k", emptyMastery(), rng), emptyMastery(), decide, rng, bigQuiz);
       expect(res.everLocked).toBe(false);
       for (const id of guessed) {
-        expect(res.counts[id]).toBe(2);
+        // The guess, then the 2 clean answers a multiple-choice question needs (not counting
+        // asks as a spacer, once it's mastered, between repeats of another question).
+        expect(res.log.filter((l) => l.qid === id && l.kind !== "spacer")).toHaveLength(1 + GUESSABLE_STREAK);
         expect(res.store.questions[id].mastered).toBe(true);
       }
       expect(res.run.phase).toBe("checkpoint");
@@ -384,8 +399,9 @@ describe("adding questions to a session in progress", () => {
     const rng = rngFrom(31);
     let run = newStudyRun(quiz, "k", emptyMastery(), rng);
     let store = emptyMastery();
+    // a1 is never answered right, so it's still unmastered when the final review starts.
     for (let i = 0; i < 3; i++) {
-      const res = playPhase(run, store, allClean, rng);
+      const res = playPhase(run, store, (qid) => qid !== "a1", rng);
       run = nextSection(res.run, quiz, res.store, rng);
       store = res.store;
     }
@@ -415,5 +431,87 @@ describe("adding questions to a session in progress", () => {
     expect(next.fresh[0].order).toBeUndefined();
     expect(next.fresh[0].state.hintsShown).toBe(0);
     expect(next.fresh.length).toBe(run.fresh.length);
+  });
+});
+
+describe("mastery fades between sessions", () => {
+  const H = 60 * 60 * 1000;
+  const t0 = new Date(2026, 11, 1, 12).getTime();
+  /** Masters every question in `ids` at time `t` (a clean answer on a never-missed question you can't guess). */
+  const masterAll = (store: MasteryStore, ids: string[], t: number) => ids.reduce((s, id) => recordAttempt(s, id, "clean", { now: t }), store);
+  const allIds = quiz.questions.map((q) => q.id);
+
+  it("skips questions that are mastered and not due, and leaves out sections with nothing to ask", () => {
+    let store = masterAll(emptyMastery(), allIds, t0);
+    store = recordAttempt(store, "a2", "miss", { now: t0 });
+    const run = newStudyRun(quiz, "k", store, rngFrom(200), t0 + H);
+    expect(run.sectionOrder).toEqual(["A"]);
+    expect(upcoming(run).map((i) => i.qid)).toEqual(["a2"]);
+  });
+
+  it("asks due questions again as reviews, with their choices shuffled", () => {
+    const store = masterAll(emptyMastery(), allIds, t0);
+    const run = newStudyRun(quiz, "k", store, rngFrom(201), t0 + 25 * H);
+    expect(run.sectionOrder).toEqual(["A", "B", "C"]);
+    const items = upcoming(run);
+    expect(items.map((i) => i.qid).sort()).toEqual(["a1", "a2", "a3", "a4"]);
+    expect(items.every((i) => i.kind === "review" && i.order)).toBe(true);
+  });
+
+  it("one clean review re-masters a due question; a miss sends it back to the pile", () => {
+    const rng = rngFrom(202);
+    const now = t0 + 25 * H;
+    let store = masterAll(emptyMastery(), allIds, t0);
+    let run = newStudyRun(quiz, "k", store, rng, now);
+    const first = run.current!.qid;
+    const cur = run.current!;
+    // Answer the first review wrong (revealed), the rest cleanly.
+    const missed = { ...cur, state: { ...cur.state, status: "revealed" as const, misses: 1 } };
+    store = recordAttempt(store, first, "miss", { now, guessable: true });
+    run = advance({ ...run, current: missed }, quiz, store, rng, now);
+    expect(run.pile.map((p) => p.qid)).toEqual([first]);
+    const second = run.current!.qid;
+    store = recordAttempt(store, second, "clean", { now, guessable: true });
+    run = advance({ ...run, current: { ...run.current!, state: { ...run.current!.state, status: "correct" } } }, quiz, store, rng, now);
+    expect(run.pile.map((p) => p.qid)).not.toContain(second);
+    expect(isMastered(getMastery(store, second), null, now)).toBe(true);
+  });
+
+  it("orders sections: still learning, then most due, then untried; skipped when all mastered", () => {
+    let store = masterAll(emptyMastery(), ["a1", "a2", "a3", "a4", "b1", "b2"], t0); // A all mastered
+    store = masterAll(store, ["b3"], t0 + 30 * H); // B: b1, b2 due at t0 + 1 day; b3 not yet
+    store = recordAttempt(store, "c1", "miss", { now: t0 }); // C still being learned
+    // 25 hours on: A all due (4), B 2 due, C learning.
+    expect(orderSections(quiz, store, t0 + 25 * H)).toEqual(["C", "A", "B"]);
+    // 2 hours on: nothing due yet, so A and B are left out.
+    expect(orderSections(quiz, store, t0 + 2 * H)).toEqual(["C"]);
+  });
+
+  it("the final review asks only questions that aren't mastered", () => {
+    // On the real clock, since playing the section records attempts at the current time.
+    const rng = rngFrom(203);
+    let store = masterAll(emptyMastery(), ["b1", "b2", "b3", "c1", "c2"], Date.now());
+    let run = newStudyRun(quiz, "k", store, rng);
+    expect(run.sectionOrder).toEqual(["A"]);
+    // Miss a1 on every ask so it ends the section unmastered; the rest come out clean.
+    const res = playPhase(run, store, (qid) => qid !== "a1", rng);
+    store = res.store;
+    run = nextSection(res.run, quiz, store, rng);
+    expect(run.phase).toBe("final");
+    expect(upcoming(run).map((i) => i.qid)).toEqual(["a1"]);
+  });
+
+  it("a session with nothing to ask ends right away", () => {
+    const store = masterAll(emptyMastery(), allIds, t0);
+    const run = newStudyRun(quiz, "k", store, rngFrom(204), t0 + H);
+    expect(run.phase).toBe("done");
+    expect(run.current).toBeNull();
+  });
+
+  it("with an exam date, everything comes due the day before", () => {
+    const store = setExamDate(masterAll(emptyMastery(), allIds, t0), "2026-12-04");
+    expect(newStudyRun(quiz, "k", store, rngFrom(205), t0 + H).phase).toBe("done");
+    const eve = new Date(2026, 11, 3, 0, 1).getTime();
+    expect(orderSections(quiz, store, eve)).toEqual(["A", "B", "C"]);
   });
 });

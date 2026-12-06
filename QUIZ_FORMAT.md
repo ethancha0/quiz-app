@@ -107,13 +107,17 @@ Matching ignores case, punctuation, accents and a leading "a/an/the", nothing el
 **Test me** plays every question once, like an exam. **Study** drills one section at a time:
 
 - Each section's questions are shuffled, with 2 questions from earlier sections mixed in (ones you've missed before come first).
-- A question you get right on the first try, with no hints, is mastered. If you miss it (or ask for a hint, or reveal the answer), it goes into your **missed pile**. It comes back 2–4 questions later and keeps coming back until you get it right **3 times in a row**. A question is asked at most 8 times per session.
+- A question you get right on the first try, with no hints, is mastered, except multiple choice and true/false, which could be lucky guesses: those come back once more and need a second clean answer (these re-asks don't count toward the pause below). If you miss it (or ask for a hint, or reveal the answer), it goes into your **missed pile**. It comes back 2–4 questions later and keeps coming back until you get it right **3 times in a row**. A question is asked at most 8 times per session.
 - **When the missed pile reaches 5, new questions pause.** You drill only those 5, rotating, never the same one twice in a row, until every one is mastered. Then new questions resume. This keeps what you're learning small enough to hold in short-term memory.
-- A question you get right but have flagged as **unsure** (an educated guess) doesn't count toward mastery: it comes back 3–5 questions later, but doesn't count toward the pause. Once you unflag it, one confident right answer masters it if you've never missed it; otherwise it still needs 3 in a row.
+- A question you get right but have flagged as **unsure** (an educated guess) doesn't count toward mastery: it comes back 3–5 questions later, but doesn't count toward the pause. Once you unflag it, it needs the usual clean answers: 1 (2 for multiple choice and true/false) if you've never missed it, otherwise 3 in a row.
 - When a question comes back, its choices are shuffled so you can't answer from their position.
 - After each section there's a checkpoint with the section's `review` note. **Skip section for now** moves a section to the end of the order.
-- After the last section there's a final mixed review of everything, with skipped and unmastered questions first.
-- Mastery is saved between sessions. Your first session goes in file order. After that, sections you've tried but haven't mastered come first (weakest first), then ones you haven't started, then mastered ones.
+- After the last section there's a final mixed review of every question that isn't mastered, with skipped sections' questions first.
+- **Mastery fades.** A mastered question comes due for review 1 day later. Each clean review pushes the next one further out: 1, 3, 7, then 14 days, and it stays at 14. A miss on a review un-masters it, and it needs 3 in a row again.
+- **Sessions ask only what needs work:** new questions, ones you're still learning, and ones due for review. Mastered questions that aren't due are skipped (they can still appear as one of the mixed-in questions). Sections with nothing to ask are left out, and if nothing is due at all, the session tells you when the next review is.
+- Mastery is saved between sessions. Your first session goes in file order. After that: sections with questions you're still learning (weakest first), then sections with questions due for review (most due first), then ones you haven't started.
+- **Exam date (optional, in the Study sidebar):** no review is scheduled after the day before the exam, and on that day every mastered question comes due once more, as a final pass. Once the exam day is over, reviews go back to the normal schedule.
+- **Test me answers count too.** Each question you finish in Test mode is scored for mastery the same way (a wrong try followed by the right answer, a hint or Show answer counts as a miss).
 
 Study mode needs nothing extra in the file. It works best when each section is one chapter or concept and has at least 4–5 questions. Uploading a new version of a file resets its mastery. To add to a set without losing progress, use **Add questions** (below).
 

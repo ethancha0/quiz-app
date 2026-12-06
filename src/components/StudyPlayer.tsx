@@ -4,7 +4,25 @@ import { NotesPanel, NotesToggle, useNotesOpen } from "./Notes";
 import { FlagIcon, useFlags } from "./Flag";
 import { Rich } from "../lib/format";
 import { grade } from "../lib/grading";
-import { getMastery, loadMastery, nextMastery, saveMastery, sectionMastery, setMastery, STREAK_TO_MASTER, type MasteryStore } from "../lib/mastery";
+import {
+  daysUntilExam,
+  examStart,
+  getMastery,
+  isDue,
+  isGuessable,
+  isMastered,
+  loadMastery,
+  masteryTarget,
+  nextMastery,
+  nextReviewAt,
+  saveMastery,
+  sectionMastery,
+  setExamDate,
+  setMastery,
+  STREAK_TO_MASTER,
+  type MasteryStore,
+  type QuestionMastery,
+} from "../lib/mastery";
 import { advance, attemptOutcome, displayQuestion, endReview, isClean, isValidRun, missedEntries, newStudyRun, nextSection, PILE_LIMIT, skipSection, type StudyRun } from "../lib/study";
 import { load, save } from "../lib/store";
 import type { Answer, LibraryEntry, Question, QuestionState, Quiz } from "../lib/types";
@@ -29,9 +47,16 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
   useEffect(() => save("study:" + entry.key, run), [run, entry.key]);
   useEffect(() => saveMastery(entry.key, store), [store, entry.key]);
 
-  const stats = sectionMastery(quiz, store);
+  const now = Date.now();
+  const examAt = examStart(store);
+  const stats = sectionMastery(quiz, store, now);
   const masteredAll = stats.reduce((a, s) => a + s.mastered, 0);
+  const dueAll = stats.reduce((a, s) => a + s.due, 0);
   const totalAll = stats.reduce((a, s) => a + s.total, 0);
+  const examDays = daysUntilExam(store, now);
+  /** Scores an attempt, with the question's type (guessable or not) and the exam date. */
+  const score = (before: QuestionMastery, qid: string, scored: QuestionState) =>
+    nextMastery(before, attemptOutcome(scored), { now: Date.now(), guessable: isGuessable(byId.get(qid)), examAt });
   const asking = run.phase === "section" || run.phase === "final";
   const item = asking ? run.current ?? undefined : undefined;
   const q = item ? displayQuestion(byId.get(item.qid) as Question, item) : undefined;
@@ -47,7 +72,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
     const before = getMastery(store, item.qid);
     const scored = { ...state, unsure: flagged.has(item.qid) };
     setRun((r) => ({ ...r, current: r.current ? { ...r.current, state: scored, before } : r.current }));
-    setStore((s) => setMastery(s, item.qid, nextMastery(before, attemptOutcome(scored))));
+    setStore((s) => setMastery(s, item.qid, score(before, item.qid, scored)));
   };
 
   // Flagging or unflagging after answering (before Next) re-scores the attempt.
@@ -58,7 +83,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
     const scored = { ...item.state, unsure: !flagged.has(item.qid) };
     const before = item.before;
     setRun((r) => ({ ...r, current: r.current ? { ...r.current, state: scored } : r.current }));
-    setStore((s) => setMastery(s, item.qid, nextMastery(before, attemptOutcome(scored))));
+    setStore((s) => setMastery(s, item.qid, score(before, item.qid, scored)));
   };
 
   const submit = (answer: Answer) => {
@@ -110,12 +135,14 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
   const mastery = item ? getMastery(store, item.qid) : undefined;
   const left = run.fresh.length + (item && item.kind !== "relearn" && item.kind !== "spacer" ? 1 : 0);
   const missedCount = missedEntries(run.pile).length;
-  const unsureCount = run.pile.length - missedCount;
+  const unsureCount = run.pile.filter((p) => p.unsure).length;
+  const confirmCount = run.pile.filter((p) => p.confirm).length;
   const pileEntry = item ? run.pile.find((p) => p.qid === item.qid) : undefined;
   const progress =
-    (run.phase === "final" ? `${left} left in review` : `${left} new left in section`) +
+    (run.phase === "final" ? `${left} left in review` : `${left} left in section`) +
     (missedCount ? ` · ${missedCount} in missed pile` : "") +
-    (unsureCount ? ` · ${unsureCount} unsure` : "");
+    (unsureCount ? ` · ${unsureCount} unsure` : "") +
+    (confirmCount ? ` · ${confirmCount} to confirm` : "");
   const lockTotal = missedCount + run.clearedInLock.length;
   const pct = totalAll ? (masteredAll / totalAll) * 100 : 0;
 
@@ -132,7 +159,8 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
         <div className="topbar-end">
           <NotesToggle open={notesOpen} onToggle={toggleNotes} />
           <span className="score">
-            <b>{masteredAll}</b>/{totalAll} mastered
+            <b>{masteredAll}</b>/{totalAll} mastered{dueAll > 0 ? ` · ${dueAll} due` : ""}
+            {examDays !== null && examDays >= 0 ? ` · ${examLabel(examDays)}` : ""}
           </span>
         </div>
         <div className="bar" aria-hidden="true">
@@ -156,12 +184,14 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
                     <span className="pill unsure">
                       <FlagIcon /> Unsure
                     </span>
+                  ) : pileEntry?.confirm ? (
+                    <span className="pill">One more time</span>
                   ) : (
                     <span className="pill no">Missed pile</span>
                   ))}
                 {item.kind === "interleave" && <span className="pill">From an earlier section</span>}
                 {item.kind === "spacer" && <span className="pill">Quick check</span>}
-                {mastery && <Streak streak={mastery.streak} mastered={mastery.mastered} />}
+                {mastery && <Streak m={mastery} guessable={isGuessable(byId.get(item.qid))} examAt={examAt} />}
               </div>
               {run.locked && (
                 <div className="lock-banner" role="status">
@@ -205,7 +235,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
               onExit={onExit}
             />
           )}
-          {run.phase === "done" && <Summary quiz={quiz} run={run} store={store} onNew={newSession} onExit={onExit} />}
+          {run.phase === "done" && <Summary quiz={quiz} run={run} store={store} now={now} onNew={newSession} onExit={onExit} />}
         </main>
 
         <aside className="side">
@@ -228,7 +258,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
                           <FlagIcon /> Unsure
                         </span>
                       ) : (
-                        <Streak streak={m.streak} mastered={m.mastered} />
+                        <Streak m={m} guessable={isGuessable(byId.get(p.qid))} examAt={examAt} />
                       )}
                     </li>
                   );
@@ -236,7 +266,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
               </ul>
               {!run.locked && (
                 <p className="muted small">
-                  At {PILE_LIMIT} missed, new questions pause until you clear the pile.{unsureCount > 0 ? " Unsure ones don't count toward that." : ""}
+                  At {PILE_LIMIT} missed, new questions pause until you clear the pile.{unsureCount + confirmCount > 0 ? " Unsure and confirm ones don't count toward that." : ""}
                 </p>
               )}
             </section>
@@ -248,9 +278,9 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
                 const s = stats.find((x) => x.id === id);
                 if (!s) return null;
                 const ratio = s.mastered / s.total;
-                const now = run.phase === "section" && i === run.sectionIndex;
+                const here = run.phase === "section" && i === run.sectionIndex;
                 return (
-                  <li key={id} className={now ? "current" : ""} aria-current={now ? "step" : undefined}>
+                  <li key={id} className={here ? "current" : ""} aria-current={here ? "step" : undefined}>
                     <div className="sec-row">
                       <span>{s.title}</span>
                       <span className="num">
@@ -261,7 +291,8 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
                       <i style={{ width: `${s.mastered ? Math.max(4, ratio * 100) : 0}%` }} />
                     </div>
                     <span className="muted small">
-                      {now ? "Studying now" : run.skipped.includes(id) && run.phase !== "final" && run.phase !== "done" ? "Skipped for now" : i < run.sectionIndex || (i === run.sectionIndex && run.phase === "checkpoint") || run.phase === "final" || run.phase === "done" ? "Visited" : "Up next"}
+                      {here ? "Studying now" : run.skipped.includes(id) && run.phase !== "final" && run.phase !== "done" ? "Skipped for now" : i < run.sectionIndex || (i === run.sectionIndex && run.phase === "checkpoint") || run.phase === "final" || run.phase === "done" ? "Visited" : "Up next"}
+                      {s.due > 0 ? ` · ${s.due} due` : ""}
                     </span>
                   </li>
                 );
@@ -296,18 +327,50 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
             </div>
             {confirmNew && <p className="muted small">Your mastery is kept; only this session's order restarts.</p>}
           </section>
+          <ExamDate store={store} onChange={(date) => setStore((s) => setExamDate(s, date))} />
         </aside>
       </div>
     </div>
   );
 }
 
-function Streak({ streak, mastered }: { streak: number; mastered: boolean }) {
-  if (mastered) return <span className="pill ok">Mastered</span>;
-  const n = Math.min(streak, STREAK_TO_MASTER);
+function examLabel(days: number) {
+  return days === 0 ? "exam today" : days === 1 ? "exam tomorrow" : `exam in ${days} days`;
+}
+
+function ExamDate({ store, onChange }: { store: MasteryStore; onChange: (date: string | null) => void }) {
+  const days = daysUntilExam(store);
   return (
-    <span className="streak" aria-label={`${n} of ${STREAK_TO_MASTER} clean answers in a row`}>
-      {Array.from({ length: STREAK_TO_MASTER }, (_, i) => (
+    <section className="panel">
+      <h2>Exam date</h2>
+      <div className="side-actions">
+        <input className="date-input" type="date" aria-label="Exam date" value={store.examDate ?? ""} onChange={(e) => onChange(e.target.value || null)} />
+        {store.examDate && (
+          <button className="btn ghost small" type="button" onClick={() => onChange(null)}>
+            Clear
+          </button>
+        )}
+      </div>
+      <p className="muted small">
+        {days === null
+          ? "Optional. With a date set, reviews are timed so nothing comes due after the exam, and everything comes up once more the day before."
+          : days < 0
+            ? "That date has passed, so reviews follow the normal schedule."
+            : `${examLabel(days)[0].toUpperCase()}${examLabel(days).slice(1)}. Reviews are timed to land before it, with a final pass over everything the day before.`}
+      </p>
+    </section>
+  );
+}
+
+function Streak({ m, guessable, examAt }: { m: QuestionMastery; guessable: boolean; examAt: number | null }) {
+  const now = Date.now();
+  if (isMastered(m, examAt, now)) return <span className="pill ok">Mastered</span>;
+  if (isDue(m, examAt, now)) return <span className="pill">Due for review</span>;
+  const target = masteryTarget(m, guessable);
+  const n = Math.min(m.streak, target);
+  return (
+    <span className="streak" aria-label={`${n} of ${target} clean answers in a row`}>
+      {Array.from({ length: target }, (_, i) => (
         <i key={i} className={i < n ? "on" : ""} />
       ))}
     </span>
@@ -324,11 +387,13 @@ function struggles(run: StudyRun, store: MasteryStore, filter: (qid: string) => 
   }
   return [...counts.entries()]
     .filter(([, c]) => c.asks > 1 || !c.clean)
-    .map(([qid, c]) => ({ qid, asks: c.asks, mastered: getMastery(store, qid).mastered }))
+    .map(([qid, c]) => ({ qid, asks: c.asks, mastered: isMastered(getMastery(store, qid), examStart(store), Date.now()) }))
     .sort((a, b) => b.asks - a.asks);
 }
 
-function TriesList({ quiz, items }: { quiz: Quiz; items: { qid: string; asks: number; mastered: boolean }[] }) {
+type TriesItem = { qid: string; asks: number; mastered: boolean; due?: boolean };
+
+function TriesList({ quiz, items }: { quiz: Quiz; items: TriesItem[] }) {
   const byId = new Map(quiz.questions.map((q) => [q.id, q]));
   return (
     <ul className="tries">
@@ -343,7 +408,7 @@ function TriesList({ quiz, items }: { quiz: Quiz; items: { qid: string; asks: nu
                 {t.asks} {t.asks === 1 ? "try" : "tries"}
               </span>
             )}
-            {t.mastered ? <span className="pill ok">Mastered</span> : <span className="pill no">Still shaky</span>}
+            {t.mastered ? <span className="pill ok">Mastered</span> : t.due ? <span className="pill">Due for review</span> : <span className="pill no">Still shaky</span>}
           </span>
         </li>
       ))}
@@ -402,19 +467,26 @@ function Checkpoint({ quiz, run, store, last, onNext, onExit }: { quiz: Quiz; ru
   );
 }
 
-function Summary({ quiz, run, store, onNew, onExit }: { quiz: Quiz; run: StudyRun; store: MasteryStore; onNew: () => void; onExit: () => void }) {
-  const stats = sectionMastery(quiz, store);
+function Summary({ quiz, run, store, now, onNew, onExit }: { quiz: Quiz; run: StudyRun; store: MasteryStore; now: number; onNew: () => void; onExit: () => void }) {
+  const examAt = examStart(store);
+  const stats = sectionMastery(quiz, store, now);
   const mastered = stats.reduce((a, s) => a + s.mastered, 0);
   const total = stats.reduce((a, s) => a + s.total, 0);
-  const shaky = quiz.questions.filter((q) => !getMastery(store, q.id).mastered).map((q) => ({ qid: q.id, asks: run.asked[q.id] ?? 0, mastered: false }));
+  const shaky: TriesItem[] = quiz.questions
+    .filter((q) => !isMastered(getMastery(store, q.id), examAt, now))
+    .map((q) => ({ qid: q.id, asks: run.asked[q.id] ?? 0, mastered: false, due: isDue(getMastery(store, q.id), examAt, now) }));
+  // Nothing was asked: everything is mastered and nothing is due yet.
+  const nothingDue = Object.keys(run.asked).length === 0 && shaky.length === 0;
+  const nextAt = nothingDue ? nextReviewAt(quiz, store, now) : null;
 
   return (
     <div className="results">
       <section className="card">
         <div className="meta">
-          <span className="tag">Session complete</span>
+          <span className="tag">{nothingDue ? "Nothing due" : "Session complete"}</span>
           <span>Study</span>
         </div>
+        {nothingDue && <p>Everything is mastered and nothing is due for review{nextAt !== null ? `: next review ${whenLabel(nextAt, now)}` : ""}.</p>}
         <p className="big">
           {mastered}/{total}
         </p>
@@ -436,7 +508,7 @@ function Summary({ quiz, run, store, onNew, onExit }: { quiz: Quiz; run: StudyRu
                     {s.mastered}/{s.total}
                   </td>
                   <td>
-                    {s.mastered === s.total ? <span className="pill ok">Mastered</span> : s.seen === 0 ? <span className="pill">Not started</span> : <span className="pill no">Keep going</span>}
+                    {s.mastered === s.total ? <span className="pill ok">Mastered</span> : s.due > 0 && s.mastered + s.due === s.total ? <span className="pill">{s.due} due for review</span> : s.seen === 0 ? <span className="pill">Not started</span> : <span className="pill no">Keep going</span>}
                   </td>
                 </tr>
               ))}
@@ -455,11 +527,19 @@ function Summary({ quiz, run, store, onNew, onExit }: { quiz: Quiz; run: StudyRu
       {shaky.length > 0 && (
         <section className="card">
           <h2 className="section-head">Not mastered yet</h2>
-          <p className="muted">Your next session starts with the sections these are in.</p>
+          <p className="muted">Your next session asks only these, weakest sections first.</p>
           <TriesList quiz={quiz} items={shaky.slice(0, 15)} />
           {shaky.length > 15 && <p className="muted small">…and {shaky.length - 15} more</p>}
         </section>
       )}
     </div>
   );
+}
+
+/** "in 3 days", "tomorrow", "in 5 hours". */
+function whenLabel(at: number, now: number) {
+  const hours = Math.max(1, Math.round((at - now) / 3_600_000));
+  if (hours < 24) return `in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "tomorrow" : `in ${days} days`;
 }

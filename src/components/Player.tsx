@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { QuestionCard } from "./QuestionCard";
 import { Results } from "./Results";
 import { NotesPanel, NotesToggle, useNotesOpen } from "./Notes";
 import { useFlags } from "./Flag";
 import { freshState, grade, questionScore, runScore, sectionStats } from "../lib/grading";
 import { load, save } from "../lib/store";
+import { examStart, getMastery, isGuessable, loadMastery, nextMastery, saveMastery, setMastery, type MasteryStore, type QuestionMastery } from "../lib/mastery";
+import { attemptOutcome } from "../lib/study";
 import type { Answer, LibraryEntry, Question, QuestionState, Run } from "../lib/types";
 
 const newRun = (entry: LibraryEntry, ids?: string[], label = "Full set"): Run => ({
@@ -28,12 +30,17 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
   const [run, setRun] = useState<Run>(() => restore(entry));
   const [notesOpen, toggleNotes, focusNotes] = useNotesOpen();
   const { flagged, toggle: toggleFlag } = useFlags(entry.key);
+  // Answers here count toward Study mastery too, scored the same way.
+  const [store, setStore] = useState<MasteryStore>(() => loadMastery(entry.key));
+  /** Each question's mastery before it was scored in this visit, so changing its flag can re-score it. */
+  const scoredFrom = useRef<Record<string, QuestionMastery>>({});
   // Flagged questions in file order (ignores flags for questions no longer in the set).
   const flaggedIds = quiz.questions.filter((x) => flagged.has(x.id)).map((x) => x.id);
   const byId = useMemo(() => new Map(quiz.questions.map((q) => [q.id, q])), [quiz]);
   const sectionTitle = useMemo(() => new Map(quiz.sections.map((s) => [s.id, s.title])), [quiz]);
 
   useEffect(() => save("run:" + entry.key, run), [run, entry.key]);
+  useEffect(() => saveMastery(entry.key, store), [store, entry.key]);
 
   const qid = run.questionIds[run.index];
   const q = byId.get(qid) as Question;
@@ -42,6 +49,23 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
   const score = runScore(run);
 
   const patch = (id: string, next: QuestionState) => setRun((r) => ({ ...r, states: { ...r.states, [id]: next } }));
+
+  /** Records a finished question in the mastery store (a right answer on a flagged question counts as unsure). */
+  const recordMastery = (id: string, state: QuestionState, before: QuestionMastery, unsure: boolean) => {
+    scoredFrom.current[id] = before;
+    const outcome = attemptOutcome({ ...state, unsure });
+    setStore((s) => setMastery(s, id, nextMastery(before, outcome, { now: Date.now(), guessable: isGuessable(byId.get(id)), examAt: examStart(s) })));
+  };
+  const finishQuestion = (id: string, state: QuestionState) => {
+    patch(id, state);
+    recordMastery(id, state, getMastery(store, id), flagged.has(id));
+  };
+  // Flagging or unflagging a question already scored in this visit re-scores it.
+  const flag = () => {
+    toggleFlag(qid);
+    const before = scoredFrom.current[qid];
+    if (before && st.status !== "open") recordMastery(qid, st, before, !flagged.has(qid));
+  };
   const goTo = (i: number) => {
     setRun((r) => ({ ...r, index: i, finished: false }));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -52,7 +76,7 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
     const g = grade(q, answer);
     if (g.invalid) return g.invalid;
     if (g.correct) {
-      patch(qid, { ...st, status: "correct", feedback: undefined, final: answer });
+      finishQuestion(qid, { ...st, status: "correct", feedback: undefined, final: answer });
     } else {
       const hints = q.hints?.length ?? 0;
       patch(qid, {
@@ -75,7 +99,7 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
 
   const reveal = () => {
     if (st.status !== "open") return;
-    patch(qid, { ...st, status: "revealed", hintsShown: q.hints?.length ?? 0 });
+    finishQuestion(qid, { ...st, status: "revealed", hintsShown: q.hints?.length ?? 0 });
   };
 
   const finish = (r: Run) => {
@@ -154,7 +178,7 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
               onNext={next}
               allDone={score.answered === score.total}
               flagged={flagged.has(qid)}
-              onFlag={() => toggleFlag(qid)}
+              onFlag={flag}
             />
           </main>
           <aside className="side">

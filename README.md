@@ -4,7 +4,7 @@ A lightweight quiz app (Vite + React + TypeScript, no backend) that plays `.quiz
 
 Every set has two modes:
 
-- **Study:** one section at a time. Missed questions come back, spaced out, until you get them right 3 times in a row. Once 5 are waiting, new questions pause until you've cleared them. A final mixed review comes last. Mastery is saved between sessions, and later sessions start with your weakest sections. Details in [QUIZ_FORMAT.md](./QUIZ_FORMAT.md#study-mode).
+- **Study:** one section at a time. Missed questions come back, spaced out, until you get them right 3 times in a row. Once 5 are waiting, new questions pause until you've cleared them. A final mixed review comes last. Mastery is saved between sessions (Test answers count too) and fades: mastered questions come due for review after 1, 3, 7, then 14 days, and sessions only ask what's new, weak or due. Set an exam date and reviews are timed to land before it. Details in [QUIZ_FORMAT.md](./QUIZ_FORMAT.md#study-mode).
 - **Test me:** every question once, in file order, scored like an exam.
 
 In either mode, flag a question as **unsure** (the flag button on the card, or `U`) when you're making an educated guess. Flags are shared by both modes and stay until you unflag them. In Test they don't change your score; the results screen lists them and offers a round of just those questions. In Study, a right answer on a flagged question doesn't count toward mastery, so it keeps coming back (without filling the missed pile) until you unflag it.
@@ -61,7 +61,7 @@ scripts/check-quizzes.mjs  `npm run check` validator
 src/lib/validate.js      format rules (shared by the app and the check script)
 src/lib/grading.ts       answer matching, scoring, section stats
 src/lib/study.ts         Study mode scheduler (pure functions, tested in study.test.ts)
-src/lib/mastery.ts       per-question mastery saved between Study sessions
+src/lib/mastery.ts       per-question mastery, review dates and exam date (tested in mastery.test.ts)
 src/lib/library.ts       loads bundled + uploaded sets
 src/components/          Library, Player (Test me), StudyPlayer, QuestionCard, Results
 ```

@@ -246,3 +246,5 @@ th.n, td.n { text-align: right; font-family: var(--mono); }
 .add-q-help pre { font-family: var(--mono); font-size: 0.75rem; background: var(--sunk); border-radius: 8px; padding: 8px 10px; overflow-x: auto; margin: 0; white-space: pre; }
 .add-q-summary { font-weight: 600; margin: 0; }
 .add-q-done { color: var(--good); font-weight: 600; font-size: 0.9rem; margin: 0; }
+
+.date-input { font: inherit; font-size: 0.9rem; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); color-scheme: light dark; }
