@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { load, save } from "../lib/store";
+import { SmoothCaret } from "./SmoothCaret";
 
 const OPEN_KEY = "notes-open";
 
@@ -71,6 +72,7 @@ export function NotesPanel({ quizKey, autoFocus = false }: { quizKey: string; au
         placeholder="Jot down anything worth remembering for this set. Esc leaves the pad so keyboard shortcuts work again."
         spellCheck
       />
+      <SmoothCaret target={ref} />
     </aside>
   );
 }

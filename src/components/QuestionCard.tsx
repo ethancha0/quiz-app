@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Rich } from "../lib/format";
 import { answerText, questionScore } from "../lib/grading";
 import { FlagButton } from "./Flag";
+import { SmoothCaret } from "./SmoothCaret";
 import type { Answer, Question, QuestionState } from "../lib/types";
 
 type Props = {
@@ -183,6 +184,7 @@ export function QuestionCard({ q, state, sectionTitle, position, total, allDone,
                 setInputError(null);
               }}
             />
+            <SmoothCaret target={inputRef} />
             {q.type === "number" && q.unit && <span className="unit">{q.unit}</span>}
           </div>
           {!done && (
