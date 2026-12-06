@@ -64,4 +64,4 @@ src/lib/library.ts       loads bundled + uploaded sets
 src/components/          Library, Player (Test me), StudyPlayer, QuestionCard, Results
 ```
 
-Keyboard: `1–9` pick a choice (toggle for "select all"), `T`/`F` for true/false, `H` for a hint, `Enter` to check or go to the next question.
+Keyboard: `1–9` pick a choice (toggle for "select all"), `T`/`F` for true/false, `H` for a hint, `N` to show or hide the notes pad, `Enter` to check or go to the next question.

@@ -127,6 +127,13 @@ button { font: inherit; }
 .qdot.mid { background: var(--mid-soft); border-color: transparent; color: var(--mid); }
 .qdot.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
 .qdot.current { outline: 2px solid var(--accent); outline-offset: 1px; }
+.topbar-end { display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+.page.wide { max-width: 1440px; }
+.layout.notes-open { grid-template-columns: 280px minmax(0, 1fr) 280px; }
+.notes { position: sticky; top: 84px; height: calc(100vh - 108px); min-height: 280px; grid-template-rows: auto 1fr; }
+.notes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.notes textarea { width: 100%; height: 100%; resize: none; font: inherit; font-size: 0.95rem; line-height: 1.5; color: var(--fg); background: var(--sunk); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.notes textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .side-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* Question card */
@@ -199,7 +206,10 @@ th.n, td.n { text-align: right; font-family: var(--mono); }
 .pile .tries li.current .tries-prompt { color: var(--accent); font-weight: 600; }
 
 @media (max-width: 860px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
+  .layout, .layout.notes-open { grid-template-columns: minmax(0, 1fr); }
+  .notes { position: static; height: auto; order: 1; }
+  .notes textarea { min-height: 220px; resize: vertical; }
+  .side { order: 2; }
   .side { position: static; }
   .topbar { grid-template-columns: 1fr auto; }
   .topbar-title { grid-column: 1 / -1; grid-row: 2; }

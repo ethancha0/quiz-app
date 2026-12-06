@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { QuestionCard } from "./QuestionCard";
 import { Results } from "./Results";
+import { NotesPanel, NotesToggle, useNotesOpen } from "./Notes";
 import { freshState, grade, questionScore, runScore, sectionStats } from "../lib/grading";
 import { load, save } from "../lib/store";
 import type { Answer, LibraryEntry, Question, QuestionState, Run } from "../lib/types";
@@ -24,6 +25,7 @@ function restore(entry: LibraryEntry): Run {
 export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => void }) {
   const { quiz } = entry;
   const [run, setRun] = useState<Run>(() => restore(entry));
+  const [notesOpen, toggleNotes, focusNotes] = useNotesOpen();
   const byId = useMemo(() => new Map(quiz.questions.map((q) => [q.id, q])), [quiz]);
   const sectionTitle = useMemo(() => new Map(quiz.sections.map((s) => [s.id, s.title])), [quiz]);
 
@@ -100,7 +102,7 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
   const pct = score.total ? (score.answered / score.total) * 100 : 0;
 
   return (
-    <div className="page player">
+    <div className={`page player${notesOpen && !run.finished ? " wide" : ""}`}>
       <header className="topbar">
         <button className="link" type="button" onClick={onExit}>
           ← All sets
@@ -109,9 +111,12 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
           <h1>{quiz.title}</h1>
           {run.label !== "Full set" && <span className="badge">{run.label}</span>}
         </div>
-        <span className="score">
-          <b>{score.points.toFixed(1).replace(/\.0$/, "")}</b> pts · {score.answered}/{score.total} done
-        </span>
+        <div className="topbar-end">
+          {!run.finished && <NotesToggle open={notesOpen} onToggle={toggleNotes} />}
+          <span className="score">
+            <b>{score.points.toFixed(1).replace(/\.0$/, "")}</b> pts · {score.answered}/{score.total} done
+          </span>
+        </div>
         <div className="bar" aria-hidden="true">
           <i style={{ width: `${pct}%` }} />
         </div>
@@ -128,7 +133,8 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
           onExit={onExit}
         />
       ) : (
-        <div className="layout">
+        <div className={`layout${notesOpen ? " notes-open" : ""}`}>
+          {notesOpen && <NotesPanel quizKey={entry.key} autoFocus={focusNotes} />}
           <main>
             <QuestionCard
               key={qid}

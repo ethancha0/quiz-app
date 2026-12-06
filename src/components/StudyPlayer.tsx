@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { QuestionCard } from "./QuestionCard";
+import { NotesPanel, NotesToggle, useNotesOpen } from "./Notes";
 import { Rich } from "../lib/format";
 import { grade } from "../lib/grading";
 import { getMastery, loadMastery, recordAttempt, saveMastery, sectionMastery, STREAK_TO_MASTER, type MasteryStore } from "../lib/mastery";
@@ -19,6 +20,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
   const [store, setStore] = useState<MasteryStore>(() => loadMastery(entry.key));
   const [run, setRun] = useState<StudyRun>(() => restore(entry, store));
   const [confirmNew, setConfirmNew] = useState(false);
+  const [notesOpen, toggleNotes, focusNotes] = useNotesOpen();
   const byId = useMemo(() => new Map(quiz.questions.map((q) => [q.id, q])), [quiz]);
   const sectionTitle = useMemo(() => new Map(quiz.sections.map((s) => [s.id, s.title])), [quiz]);
 
@@ -93,7 +95,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
   const pct = totalAll ? (masteredAll / totalAll) * 100 : 0;
 
   return (
-    <div className="page player">
+    <div className={`page player${notesOpen ? " wide" : ""}`}>
       <header className="topbar">
         <button className="link" type="button" onClick={onExit}>
           ← All sets
@@ -102,15 +104,19 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
           <h1>{quiz.title}</h1>
           <span className="badge">Study</span>
         </div>
-        <span className="score">
-          <b>{masteredAll}</b>/{totalAll} mastered
-        </span>
+        <div className="topbar-end">
+          <NotesToggle open={notesOpen} onToggle={toggleNotes} />
+          <span className="score">
+            <b>{masteredAll}</b>/{totalAll} mastered
+          </span>
+        </div>
         <div className="bar" aria-hidden="true">
           <i style={{ width: `${pct}%` }} />
         </div>
       </header>
 
-      <div className="layout">
+      <div className={`layout${notesOpen ? " notes-open" : ""}`}>
+        {notesOpen && <NotesPanel quizKey={entry.key} autoFocus={focusNotes} />}
         <main className="study-main">
           {item && q && (
             <>
