@@ -56,6 +56,8 @@ export type QuestionState = {
   feedback?: string;
   /** The learner's final answer, kept so the card can be re-rendered. */
   final?: Answer;
+  /** Study mode: the question was flagged as unsure when this attempt was scored. */
+  unsure?: boolean;
 };
 
 export type Run = {

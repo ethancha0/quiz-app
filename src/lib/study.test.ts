@@ -3,8 +3,8 @@ import { grade } from "./grading";
 import { emptyMastery, recordAttempt, STREAK_TO_MASTER, type MasteryStore } from "./mastery";
 import {
   advance,
+  attemptOutcome,
   displayQuestion,
-  isClean,
   isValidRun,
   MAX_ASKS_PER_SESSION,
   newStudyRun,
@@ -53,15 +53,18 @@ const bigQuiz: Quiz = {
   questions: Array.from({ length: 14 }, (_, i) => choice(`l${i + 1}`, "L")),
 };
 
-type Decide = (qid: string, nthAsk: number) => boolean;
+/** true = clean, false = missed (revealed), "unsure" = right but flagged as a guess. */
+type Decide = (qid: string, nthAsk: number) => boolean | "unsure";
 type Asked = { qid: string; kind: StudyKind; locked: boolean };
 
-/** Answers the current question (clean or revealed), records it, advances. */
-function step(run: StudyRun, store: MasteryStore, clean: boolean, rng: () => number, q: Quiz = quiz): [StudyRun, MasteryStore] {
+/** Answers the current question (clean, unsure or revealed), records it, advances. */
+function step(run: StudyRun, store: MasteryStore, answer: boolean | "unsure", rng: () => number, q: Quiz = quiz): [StudyRun, MasteryStore] {
   const cur = run.current!;
-  const state = clean ? { ...cur.state, status: "correct" as const } : { ...cur.state, status: "revealed" as const, misses: 1 };
+  const state = answer
+    ? { ...cur.state, status: "correct" as const, ...(answer === "unsure" ? { unsure: true } : {}) }
+    : { ...cur.state, status: "revealed" as const, misses: 1 };
   const answered: StudyRun = { ...run, current: { ...cur, state } };
-  const nextStore = recordAttempt(store, cur.qid, isClean(state));
+  const nextStore = recordAttempt(store, cur.qid, attemptOutcome(state));
   return [advance(answered, q, nextStore, rng), nextStore];
 }
 
@@ -150,10 +153,10 @@ describe("section order", () => {
   it("uses file order first, then tried-but-weak, untried, and fully mastered", () => {
     let store = emptyMastery();
     expect(orderSections(quiz, store)).toEqual(["A", "B", "C"]);
-    store = recordAttempt(store, "b1", true);
-    store = recordAttempt(store, "b2", true);
-    store = recordAttempt(store, "b3", true); // B fully mastered
-    store = recordAttempt(store, "a1", false); // A tried, weak
+    store = recordAttempt(store, "b1", "clean");
+    store = recordAttempt(store, "b2", "clean");
+    store = recordAttempt(store, "b3", "clean"); // B fully mastered
+    store = recordAttempt(store, "a1", "miss"); // A tried, weak
     expect(orderSections(quiz, store)).toEqual(["A", "C", "B"]);
   });
 });
@@ -275,6 +278,72 @@ describe(`missed pile (pauses new questions at ${PILE_LIMIT})`, () => {
     expect(res.everLocked).toBe(false);
     const firstRelearn = res.log.findIndex((l) => l.kind === "relearn");
     expect(res.log.slice(firstRelearn + 1).some((l) => l.kind === "new")).toBe(true);
+  });
+});
+
+describe("unsure (right, but flagged as a guess)", () => {
+  const correct = { misses: 0, hintsShown: 0, hintsAsked: 0, status: "correct" as const, eliminated: [] };
+
+  it("classifies attempts", () => {
+    expect(attemptOutcome(correct)).toBe("clean");
+    expect(attemptOutcome({ ...correct, unsure: true })).toBe("unsure");
+    expect(attemptOutcome({ ...correct, misses: 1, unsure: true })).toBe("miss");
+    expect(attemptOutcome({ ...correct, hintsAsked: 1 })).toBe("miss");
+    expect(attemptOutcome({ ...correct, status: "revealed" })).toBe("miss");
+  });
+
+  it("neither builds nor breaks a streak, and un-masters the question", () => {
+    let store = recordAttempt(emptyMastery(), "a1", "miss");
+    store = recordAttempt(store, "a1", "clean");
+    store = recordAttempt(store, "a1", "unsure");
+    expect(store.questions.a1).toMatchObject({ streak: 1, attempts: 3, mastered: false, everMissed: true });
+
+    let fresh = recordAttempt(emptyMastery(), "b1", "clean");
+    expect(fresh.questions.b1.mastered).toBe(true);
+    fresh = recordAttempt(fresh, "b1", "unsure");
+    expect(fresh.questions.b1).toMatchObject({ mastered: false, everMissed: false });
+  });
+
+  it("a guess followed by a confident right answer masters a never-missed question", () => {
+    let store = recordAttempt(emptyMastery(), "a1", "unsure");
+    expect(store.questions.a1.mastered).toBe(false);
+    store = recordAttempt(store, "a1", "clean");
+    expect(store.questions.a1.mastered).toBe(true);
+  });
+
+  it(`unsure questions come back but never pause new questions, even ${PILE_LIMIT + 1} of them`, () => {
+    for (let seed = 100; seed < 120; seed++) {
+      const rng = rngFrom(seed);
+      const guessed = new Set<string>();
+      const decide: Decide = (qid, n) => {
+        if (n === 1 && guessed.size < PILE_LIMIT + 1) {
+          guessed.add(qid);
+          return "unsure";
+        }
+        return true;
+      };
+      const res = playPhase(newStudyRun(bigQuiz, "k", emptyMastery(), rng), emptyMastery(), decide, rng, bigQuiz);
+      expect(res.everLocked).toBe(false);
+      for (const id of guessed) {
+        expect(res.counts[id]).toBe(2);
+        expect(res.store.questions[id].mastered).toBe(true);
+      }
+      expect(res.run.phase).toBe("checkpoint");
+    }
+  });
+
+  it("marks the pile entry as unsure, and a later miss turns it into a normal one", () => {
+    const rng = rngFrom(130);
+    let run = newStudyRun(bigQuiz, "k", emptyMastery(), rng);
+    let store = emptyMastery();
+    const target = run.current!.qid;
+    [run, store] = step(run, store, "unsure", rng, bigQuiz);
+    expect(run.pile).toEqual([expect.objectContaining({ qid: target, unsure: true })]);
+    for (let guard = 0; run.current!.qid !== target && guard < 50; guard++) [run, store] = step(run, store, true, rng, bigQuiz);
+    expect(run.current!.qid).toBe(target);
+    [run, store] = step(run, store, false, rng, bigQuiz);
+    const entry = run.pile.find((p) => p.qid === target)!;
+    expect(entry.unsure).toBeUndefined();
   });
 });
 

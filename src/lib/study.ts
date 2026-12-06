@@ -1,11 +1,12 @@
 // Study mode scheduler: one section at a time, a couple of earlier questions mixed into each
 // section, then a final mixed review. Missed questions go into a "missed pile" and come back
 // spaced out; once the pile holds PILE_LIMIT questions, new questions are paused until every
-// question in the pile is mastered (Quizlet Learn / Duolingo style).
+// question in the pile is mastered (Quizlet Learn / Duolingo style). Questions answered right but
+// flagged as unsure also come back from the pile, but they don't count toward the pause.
 // Everything here is pure: pass in the mastery store and a random source, get a new run back.
 
 import { freshState } from "./grading";
-import { getMastery, sectionMastery, type MasteryStore } from "./mastery";
+import { getMastery, sectionMastery, type MasteryStore, type Outcome, type QuestionMastery } from "./mastery";
 import type { Question, QuestionState, Quiz } from "./types";
 
 export type Rng = () => number;
@@ -33,6 +34,8 @@ export type StudyItem = {
   /** Display order of choices (indexes into the original), set when a question is seen again. */
   order?: number[];
   state: QuestionState;
+  /** The question's mastery just before this attempt was recorded, so flagging it afterwards can re-score it. */
+  before?: QuestionMastery;
 };
 
 export type PileEntry = {
@@ -41,6 +44,8 @@ export type PileEntry = {
   dueAt: number;
   /** Step at which it was last asked. */
   lastAsked: number;
+  /** Last answered right but flagged as unsure: comes back, but doesn't count toward the pause. */
+  unsure?: boolean;
 };
 
 export type StudyPhase = "section" | "checkpoint" | "final" | "done";
@@ -89,6 +94,12 @@ export function shuffle<T>(arr: T[], rng: Rng): T[] {
 
 /** Correct with no wrong tries and no hints asked for. Revealing counts as a miss. */
 export const isClean = (s: QuestionState) => s.status === "correct" && s.misses === 0 && s.hintsAsked === 0;
+
+/** How a finished attempt counts for mastery: a clean answer flagged as unsure is "unsure". */
+export const attemptOutcome = (s: QuestionState): Outcome => (!isClean(s) ? "miss" : s.unsure ? "unsure" : "clean");
+
+/** Pile entries for questions that were actually missed: only these count toward the pause. */
+export const missedEntries = (pile: PileEntry[]) => pile.filter((p) => !p.unsure);
 
 /** A choice permutation that differs from the original order (when there's more than one choice). */
 function choiceOrder(n: number, rng: Rng): number[] {
@@ -184,9 +195,12 @@ function askSpacerOr(r: StudyRun, c: Ctx, fallback: string, last: string | null)
 /** Sets `current` to the next question, or ends the phase when nothing is left. */
 function pickNext(run: StudyRun, c: Ctx, last: string | null): StudyRun {
   const r: StudyRun = { ...run, current: null };
-  const byLastAsked = [...r.pile].sort((a, b) => a.lastAsked - b.lastAsked);
+  const byLastAsked = missedEntries(r.pile).sort((a, b) => a.lastAsked - b.lastAsked);
 
-  if (r.locked && r.pile.length) {
+  if (r.locked && byLastAsked.length) {
+    // Unsure questions still come back when due; otherwise work through the missed ones.
+    const unsureDue = r.pile.filter((p) => p.unsure && p.dueAt <= r.step && p.qid !== last).sort((a, b) => a.dueAt - b.dueAt)[0];
+    if (unsureDue) return askFromPile(r, c, unsureDue.qid);
     const ready = byLastAsked.find((p) => p.qid !== last && r.step - p.lastAsked - 1 >= LOCK_MIN_GAP);
     if (ready) return askFromPile(r, c, ready.qid);
     return askSpacerOr(r, c, byLastAsked.find((p) => p.qid !== last)?.qid ?? byLastAsked[0].qid, last);
@@ -289,15 +303,17 @@ export function advance(run: StudyRun, quiz: Quiz, store: MasteryStore, rng: Rng
     r = { ...r, pile: r.pile.filter((p) => p.qid !== cur.qid), shaky: r.shaky.filter((id) => id !== cur.qid) };
     if (r.locked && wasInPile) r = { ...r, clearedInLock: [...r.clearedInLock, cur.qid] };
   } else if (count < MAX_ASKS_PER_SESSION) {
-    const dueAt = step + randInt(rng, ...(isClean(cur.state) ? CLEAN_GAP : MISS_GAP));
-    const entry: PileEntry = { qid: cur.qid, dueAt, lastAsked: run.step };
+    const outcome = attemptOutcome(cur.state);
+    const dueAt = step + randInt(rng, ...(outcome === "miss" ? MISS_GAP : CLEAN_GAP));
+    const entry: PileEntry = { qid: cur.qid, dueAt, lastAsked: run.step, ...(outcome === "unsure" ? { unsure: true } : {}) };
     r = { ...r, pile: wasInPile ? r.pile.map((p) => (p.qid === cur.qid ? entry : p)) : [...r.pile, entry] };
   } else {
     r = { ...r, pile: r.pile.filter((p) => p.qid !== cur.qid), shaky: r.shaky.includes(cur.qid) ? r.shaky : [...r.shaky, cur.qid] };
   }
 
-  if (!r.locked && r.pile.length >= PILE_LIMIT) r = { ...r, locked: true, clearedInLock: [] };
-  else if (r.locked && r.pile.length === 0) r = { ...r, locked: false, clearedInLock: [], notice: "unlocked" };
+  const missed = missedEntries(r.pile).length;
+  if (!r.locked && missed >= PILE_LIMIT) r = { ...r, locked: true, clearedInLock: [] };
+  else if (r.locked && missed === 0) r = { ...r, locked: false, clearedInLock: [], notice: "unlocked" };
 
   return pickNext(r, c, cur.qid);
 }

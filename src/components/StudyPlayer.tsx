@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { QuestionCard } from "./QuestionCard";
 import { NotesPanel, NotesToggle, useNotesOpen } from "./Notes";
+import { FlagIcon, useFlags } from "./Flag";
 import { Rich } from "../lib/format";
 import { grade } from "../lib/grading";
-import { getMastery, loadMastery, recordAttempt, saveMastery, sectionMastery, STREAK_TO_MASTER, type MasteryStore } from "../lib/mastery";
-import { advance, displayQuestion, endReview, isClean, isValidRun, newStudyRun, nextSection, PILE_LIMIT, skipSection, type StudyRun } from "../lib/study";
+import { getMastery, loadMastery, nextMastery, saveMastery, sectionMastery, setMastery, STREAK_TO_MASTER, type MasteryStore } from "../lib/mastery";
+import { advance, attemptOutcome, displayQuestion, endReview, isClean, isValidRun, missedEntries, newStudyRun, nextSection, PILE_LIMIT, skipSection, type StudyRun } from "../lib/study";
 import { load, save } from "../lib/store";
 import type { Answer, LibraryEntry, Question, QuestionState, Quiz } from "../lib/types";
 
@@ -21,6 +22,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
   const [run, setRun] = useState<StudyRun>(() => restore(entry, store));
   const [confirmNew, setConfirmNew] = useState(false);
   const [notesOpen, toggleNotes, focusNotes] = useNotesOpen();
+  const { flagged, toggle: toggleFlag } = useFlags(entry.key);
   const byId = useMemo(() => new Map(quiz.questions.map((q) => [q.id, q])), [quiz]);
   const sectionTitle = useMemo(() => new Map(quiz.sections.map((s) => [s.id, s.title])), [quiz]);
 
@@ -37,8 +39,26 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
 
   const setCurrent = (state: QuestionState) => {
     if (!item) return;
-    setRun((r) => ({ ...r, current: r.current ? { ...r.current, state } : r.current }));
-    if (state.status !== "open") setStore((s) => recordAttempt(s, item.qid, isClean(state)));
+    if (state.status === "open") {
+      setRun((r) => ({ ...r, current: r.current ? { ...r.current, state } : r.current }));
+      return;
+    }
+    // Finished: score it, counting a right answer on a flagged question as "unsure".
+    const before = getMastery(store, item.qid);
+    const scored = { ...state, unsure: flagged.has(item.qid) };
+    setRun((r) => ({ ...r, current: r.current ? { ...r.current, state: scored, before } : r.current }));
+    setStore((s) => setMastery(s, item.qid, nextMastery(before, attemptOutcome(scored))));
+  };
+
+  // Flagging or unflagging after answering (before Next) re-scores the attempt.
+  const flag = () => {
+    if (!item) return;
+    toggleFlag(item.qid);
+    if (item.state.status === "open" || !item.before) return;
+    const scored = { ...item.state, unsure: !flagged.has(item.qid) };
+    const before = item.before;
+    setRun((r) => ({ ...r, current: r.current ? { ...r.current, state: scored } : r.current }));
+    setStore((s) => setMastery(s, item.qid, nextMastery(before, attemptOutcome(scored))));
   };
 
   const submit = (answer: Answer) => {
@@ -89,9 +109,14 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
 
   const mastery = item ? getMastery(store, item.qid) : undefined;
   const left = run.fresh.length + (item && item.kind !== "relearn" && item.kind !== "spacer" ? 1 : 0);
+  const missedCount = missedEntries(run.pile).length;
+  const unsureCount = run.pile.length - missedCount;
+  const pileEntry = item ? run.pile.find((p) => p.qid === item.qid) : undefined;
   const progress =
-    (run.phase === "final" ? `${left} left in review` : `${left} new left in section`) + (run.pile.length ? ` · ${run.pile.length} in missed pile` : "");
-  const lockTotal = run.pile.length + run.clearedInLock.length;
+    (run.phase === "final" ? `${left} left in review` : `${left} new left in section`) +
+    (missedCount ? ` · ${missedCount} in missed pile` : "") +
+    (unsureCount ? ` · ${unsureCount} unsure` : "");
+  const lockTotal = missedCount + run.clearedInLock.length;
   const pct = totalAll ? (masteredAll / totalAll) * 100 : 0;
 
   return (
@@ -126,7 +151,14 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
                     ? "Final mixed review"
                     : `Section ${run.sectionIndex + 1} of ${run.sectionOrder.length}: ${sectionTitle.get(currentSection) ?? currentSection}`}
                 </span>
-                {item.kind === "relearn" && <span className="pill no">Missed pile</span>}
+                {item.kind === "relearn" &&
+                  (pileEntry?.unsure ? (
+                    <span className="pill unsure">
+                      <FlagIcon /> Unsure
+                    </span>
+                  ) : (
+                    <span className="pill no">Missed pile</span>
+                  ))}
                 {item.kind === "interleave" && <span className="pill">From an earlier section</span>}
                 {item.kind === "spacer" && <span className="pill">Quick check</span>}
                 {mastery && <Streak streak={mastery.streak} mastered={mastery.mastered} />}
@@ -157,6 +189,9 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
                 onHint={hint}
                 onReveal={reveal}
                 onNext={next}
+                flagged={flagged.has(item.qid)}
+                onFlag={flag}
+                flagHint="Flagged as unsure, so this doesn't count toward mastery yet. Unflag it (U) once you're sure."
               />
             </>
           )}
@@ -177,7 +212,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
           {asking && run.pile.length > 0 && (
             <section className={`panel pile ${run.locked ? "locked" : ""}`}>
               <h2>
-                Missed pile · {run.pile.length}/{PILE_LIMIT}
+                {missedCount > 0 ? `Missed pile · ${missedCount}/${PILE_LIMIT}` : "Coming back"}
                 {run.locked ? " · paused" : ""}
               </h2>
               <ul className="tries">
@@ -188,14 +223,20 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
                       <span className="tries-prompt">
                         <Rich text={byId.get(p.qid)?.prompt ?? p.qid} />
                       </span>
-                      <Streak streak={m.streak} mastered={m.mastered} />
+                      {p.unsure ? (
+                        <span className="pill unsure">
+                          <FlagIcon /> Unsure
+                        </span>
+                      ) : (
+                        <Streak streak={m.streak} mastered={m.mastered} />
+                      )}
                     </li>
                   );
                 })}
               </ul>
               {!run.locked && (
                 <p className="muted small">
-                  At {PILE_LIMIT}, new questions pause until you clear the pile.
+                  At {PILE_LIMIT} missed, new questions pause until you clear the pile.{unsureCount > 0 ? " Unsure ones don't count toward that." : ""}
                 </p>
               )}
             </section>

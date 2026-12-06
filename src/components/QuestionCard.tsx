@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Rich } from "../lib/format";
 import { answerText, questionScore } from "../lib/grading";
+import { FlagButton } from "./Flag";
 import type { Answer, Question, QuestionState } from "../lib/types";
 
 type Props = {
@@ -17,11 +18,16 @@ type Props = {
   onHint: () => void;
   onReveal: () => void;
   onNext: () => void;
+  /** Flagged as unsure (an educated guess). */
+  flagged: boolean;
+  onFlag: () => void;
+  /** Extra line in the feedback when a flagged question is answered right (Study mode). */
+  flagHint?: string;
 };
 
 const KEYS = "123456789";
 
-export function QuestionCard({ q, state, sectionTitle, position, total, allDone, progressLabel, onSubmit, onHint, onReveal, onNext }: Props) {
+export function QuestionCard({ q, state, sectionTitle, position, total, allDone, progressLabel, onSubmit, onHint, onReveal, onNext, flagged, onFlag, flagHint }: Props) {
   const done = state.status !== "open";
   const hints = q.hints ?? [];
   const [picked, setPicked] = useState<number[]>(() => (q.type === "multi" && Array.isArray(state.final) ? state.final : []));
@@ -37,12 +43,16 @@ export function QuestionCard({ q, state, sectionTitle, position, total, allDone,
     else if (q.type === "number" || q.type === "text") inputRef.current?.focus();
   }, [done, q.type]);
 
-  // Keyboard: 1–9 picks a choice (toggles in "select all"), T/F for true/false, H for a hint, Enter for next.
+  // Keyboard: 1–9 picks a choice (toggles in "select all"), T/F for true/false, H for a hint, U to flag as unsure, Enter for next.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
       if (typing) return;
+      if (e.key.toLowerCase() === "u") {
+        e.preventDefault();
+        return onFlag();
+      }
       if (done) {
         if (e.key === "Enter" && document.activeElement !== nextRef.current) {
           e.preventDefault();
@@ -81,7 +91,10 @@ export function QuestionCard({ q, state, sectionTitle, position, total, allDone,
     <article className="card" aria-live="polite">
       <div className="meta">
         <span className="tag">{sectionTitle}</span>
-        <span>{progressLabel ?? `Question ${position} of ${total}`}</span>
+        <span className="meta-end">
+          <span>{progressLabel ?? `Question ${position} of ${total}`}</span>
+          <FlagButton on={flagged} onToggle={onFlag} />
+        </span>
       </div>
 
       {q.context && (
@@ -222,6 +235,7 @@ export function QuestionCard({ q, state, sectionTitle, position, total, allDone,
             </span>
           )}
           {q.source && <span className="source">Source: {q.source}</span>}
+          {flagged && state.status === "correct" && flagHint && <span className="flag-note">{flagHint}</span>}
         </div>
       )}
 

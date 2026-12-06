@@ -5,7 +5,10 @@ import type { Quiz } from "./types";
 
 /** Clean answers in a row needed to master a question you've missed. */
 export const STREAK_TO_MASTER = 3;
-/** If true, a question answered cleanly on its very first attempt is mastered straight away. */
+/**
+ * If true, a question that has never been missed is mastered by its first clean answer: on the very
+ * first attempt, or after earlier attempts that were only right-but-unsure guesses.
+ */
 export const FIRST_TRY_COUNTS = true;
 
 export type QuestionMastery = {
@@ -42,18 +45,34 @@ export function saveMastery(quizKey: string, store: MasteryStore): void {
   save("mastery:" + quizKey, store);
 }
 
+/**
+ * How a finished attempt went: clean (right, no wrong tries or hints), miss, or unsure
+ * (right, but flagged as an educated guess, so it neither builds nor breaks the streak).
+ */
+export type Outcome = "clean" | "miss" | "unsure";
+
 /** Records one finished attempt and returns a new store. */
-export function recordAttempt(store: MasteryStore, qid: string, clean: boolean, now = Date.now()): MasteryStore {
-  const prev = getMastery(store, qid);
+export function recordAttempt(store: MasteryStore, qid: string, outcome: Outcome, now = Date.now()): MasteryStore {
+  return setMastery(store, qid, nextMastery(getMastery(store, qid), outcome, now));
+}
+
+/** Replaces one question's record (used to re-score an attempt when its flag changes). */
+export function setMastery(store: MasteryStore, qid: string, m: QuestionMastery): MasteryStore {
+  return { ...store, studied: true, questions: { ...store.questions, [qid]: m } };
+}
+
+/** The record after one more attempt with the given outcome. */
+export function nextMastery(prev: QuestionMastery, outcome: Outcome, now = Date.now()): QuestionMastery {
+  if (outcome === "unsure") return { ...prev, attempts: prev.attempts + 1, mastered: false, lastSeen: now };
   let next: QuestionMastery;
-  if (clean) {
+  if (outcome === "clean") {
     const streak = prev.streak + 1;
-    const firstTry = FIRST_TRY_COUNTS && prev.attempts === 0;
+    const firstTry = FIRST_TRY_COUNTS && !prev.everMissed;
     next = { ...prev, streak, attempts: prev.attempts + 1, mastered: prev.mastered || firstTry || streak >= STREAK_TO_MASTER, lastSeen: now };
   } else {
     next = { ...prev, streak: 0, attempts: prev.attempts + 1, everMissed: true, mastered: false, lastSeen: now };
   }
-  return { ...store, studied: true, questions: { ...store.questions, [qid]: next } };
+  return next;
 }
 
 export type SectionMastery = { id: string; title: string; review?: string; mastered: number; seen: number; total: number };

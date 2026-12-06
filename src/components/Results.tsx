@@ -1,4 +1,5 @@
 import { Rich } from "../lib/format";
+import { FlagIcon } from "./Flag";
 import { questionScore, runScore, type SectionStat } from "../lib/grading";
 import type { Quiz, Run } from "../lib/types";
 
@@ -6,6 +7,8 @@ type Props = {
   quiz: Quiz;
   run: Run;
   stats: SectionStat[];
+  /** Questions flagged as unsure, in file order. */
+  flaggedIds: string[];
   onReview: () => void;
   onRound: (ids: string[], label: string) => void;
   onRestart: () => void;
@@ -14,7 +17,7 @@ type Props = {
 
 const WEAK = 0.75;
 
-export function Results({ quiz, run, stats, onReview, onRound, onRestart, onExit }: Props) {
+export function Results({ quiz, run, stats, flaggedIds, onReview, onRound, onRestart, onExit }: Props) {
   const s = runScore(run);
   const pct = s.total ? Math.round((s.points / s.total) * 100) : 0;
   const firstTry = run.questionIds.filter((id) => questionScore(run.states[id]) === 1).length;
@@ -28,6 +31,7 @@ export function Results({ quiz, run, stats, onReview, onRound, onRestart, onExit
   // Practice round: every question in the weak sections, so the concept gets a full second pass.
   const weakIds = new Set(weak.map((w) => w.id));
   const practice = quiz.questions.filter((q) => weakIds.has(q.section)).map((q) => q.id);
+  const byId = new Map(quiz.questions.map((q) => [q.id, q]));
 
   return (
     <div className="results">
@@ -79,6 +83,11 @@ export function Results({ quiz, run, stats, onReview, onRound, onRestart, onExit
               Practice weak sections ({practice.length})
             </button>
           )}
+          {flaggedIds.length > 0 && (
+            <button className={`btn ${practice.length ? "ghost" : ""}`} type="button" onClick={() => onRound(flaggedIds, "Unsure")}>
+              <FlagIcon /> Revisit unsure ({flaggedIds.length})
+            </button>
+          )}
           {missed.length > 0 && (
             <button className={`btn ${practice.length ? "ghost" : ""}`} type="button" onClick={() => onRound(missed, "Retry missed")}>
               Retry missed or skipped ({missed.length})
@@ -95,6 +104,25 @@ export function Results({ quiz, run, stats, onReview, onRound, onRestart, onExit
           </button>
         </div>
       </section>
+
+      {flaggedIds.length > 0 && (
+        <section className="card">
+          <h2 className="section-head">Flagged as unsure</h2>
+          <p className="muted">Questions you marked as an educated guess. Unflag one once you're sure of it.</p>
+          <ul className="tries">
+            {flaggedIds.map((id) => (
+              <li key={id}>
+                <span className="tries-prompt">
+                  <Rich text={byId.get(id)?.prompt ?? id} />
+                </span>
+                <span className="tries-meta">
+                  <span className="pill unsure">Unsure</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {weak.length > 0 && (
         <section className="card">

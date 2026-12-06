@@ -7,6 +7,8 @@ Every set has two modes:
 - **Study:** one section at a time. Missed questions come back, spaced out, until you get them right 3 times in a row. Once 5 are waiting, new questions pause until you've cleared them. A final mixed review comes last. Mastery is saved between sessions, and later sessions start with your weakest sections. Details in [QUIZ_FORMAT.md](./QUIZ_FORMAT.md#study-mode).
 - **Test me:** every question once, in file order, scored like an exam.
 
+In either mode, flag a question as **unsure** (the flag button on the card, or `U`) when you're making an educated guess. Flags are shared by both modes and stay until you unflag them. In Test they don't change your score; the results screen lists them and offers a round of just those questions. In Study, a right answer on a flagged question doesn't count toward mastery, so it keeps coming back (without filling the missed pile) until you unflag it.
+
 ## Run it locally
 
 ```bash
@@ -64,4 +66,4 @@ src/lib/library.ts       loads bundled + uploaded sets
 src/components/          Library, Player (Test me), StudyPlayer, QuestionCard, Results
 ```
 
-Keyboard: `1–9` pick a choice (toggle for "select all"), `T`/`F` for true/false, `H` for a hint, `N` to show or hide the notes pad, `Enter` to check or go to the next question.
+Keyboard: `1–9` pick a choice (toggle for "select all"), `T`/`F` for true/false, `H` for a hint, `U` to flag a question as unsure, `N` to show or hide the notes pad, `Enter` to check or go to the next question.

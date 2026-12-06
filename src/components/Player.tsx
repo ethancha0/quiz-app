@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { QuestionCard } from "./QuestionCard";
 import { Results } from "./Results";
 import { NotesPanel, NotesToggle, useNotesOpen } from "./Notes";
+import { useFlags } from "./Flag";
 import { freshState, grade, questionScore, runScore, sectionStats } from "../lib/grading";
 import { load, save } from "../lib/store";
 import type { Answer, LibraryEntry, Question, QuestionState, Run } from "../lib/types";
@@ -26,6 +27,9 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
   const { quiz } = entry;
   const [run, setRun] = useState<Run>(() => restore(entry));
   const [notesOpen, toggleNotes, focusNotes] = useNotesOpen();
+  const { flagged, toggle: toggleFlag } = useFlags(entry.key);
+  // Flagged questions in file order (ignores flags for questions no longer in the set).
+  const flaggedIds = quiz.questions.filter((x) => flagged.has(x.id)).map((x) => x.id);
   const byId = useMemo(() => new Map(quiz.questions.map((q) => [q.id, q])), [quiz]);
   const sectionTitle = useMemo(() => new Map(quiz.sections.map((s) => [s.id, s.title])), [quiz]);
 
@@ -127,6 +131,7 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
           quiz={quiz}
           run={run}
           stats={stats}
+          flaggedIds={flaggedIds}
           onReview={() => goTo(0)}
           onRound={startRound}
           onRestart={() => startRound(quiz.questions.map((x) => x.id), "Full set")}
@@ -148,6 +153,8 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
               onReveal={reveal}
               onNext={next}
               allDone={score.answered === score.total}
+              flagged={flagged.has(qid)}
+              onFlag={() => toggleFlag(qid)}
             />
           </main>
           <aside className="side">
@@ -179,12 +186,13 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
                 {run.questionIds.map((id, i) => {
                   const sc = questionScore(run.states[id]);
                   const cls = sc === null ? "" : sc >= 1 ? "good" : sc > 0 ? "mid" : "bad";
+                  const fl = flagged.has(id);
                   return (
                     <button
                       key={id}
                       type="button"
-                      className={`qdot ${cls} ${i === run.index ? "current" : ""}`}
-                      aria-label={`Question ${i + 1}${sc === null ? "" : `, ${Math.round(sc * 100)}%`}`}
+                      className={`qdot ${cls} ${i === run.index ? "current" : ""} ${fl ? "flagged" : ""}`}
+                      aria-label={`Question ${i + 1}${sc === null ? "" : `, ${Math.round(sc * 100)}%`}${fl ? ", flagged unsure" : ""}`}
                       aria-current={i === run.index}
                       onClick={() => goTo(i)}
                     >
