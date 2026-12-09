@@ -112,6 +112,15 @@ export function answerText(q: Question): string {
 export const freshState = (): QuestionState => ({ misses: 0, hintsShown: 0, hintsAsked: 0, status: "open", eliminated: [] });
 
 /**
+ * "I was right" (a misclick or typo): undo the most recent miss and mark the question correct.
+ * Other misses still count. Crossed-out choices and the typed answer are kept. No-op without a miss.
+ */
+export function overrideMiss(s: QuestionState): QuestionState {
+  if (s.misses === 0) return s;
+  return { ...s, status: "correct", misses: s.misses - 1, feedback: undefined, overridden: (s.overridden ?? 0) + 1 };
+}
+
+/**
  * Points for one question, 0–1. First try with no hints = 1.
  * Each miss costs 0.3, each hint you ask for costs 0.15, floor 0.2 once you get it right.
  * Revealing the answer scores 0. Unanswered questions return null.

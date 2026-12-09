@@ -24,12 +24,20 @@ type Props = {
   onFlag: () => void;
   /** Extra line in the feedback when a flagged question is answered right (Study mode). */
   flagHint?: string;
+  /** "I was right": undo the last miss (misclick or typo). Shown only when there is a miss to undo. */
+  onOverride?: () => void;
 };
 
 const KEYS = "123456789";
 
-export function QuestionCard({ q, state, sectionTitle, position, total, allDone, progressLabel, onSubmit, onHint, onReveal, onNext, flagged, onFlag, flagHint }: Props) {
+export function QuestionCard({ q, state, sectionTitle, position, total, allDone, progressLabel, onSubmit, onHint, onReveal, onNext, flagged, onFlag, flagHint, onOverride }: Props) {
   const done = state.status !== "open";
+  const canOverride = !!onOverride && state.misses > 0;
+  const overrideBtn = canOverride && (
+    <button className="btn ghost small fb-action" type="button" onClick={onOverride} title="Count it as right: misclick or typo (R)">
+      I was right
+    </button>
+  );
   const hints = q.hints ?? [];
   const [picked, setPicked] = useState<number[]>(() => (q.type === "multi" && Array.isArray(state.final) ? state.final : []));
   const [typed, setTyped] = useState(() => (typeof state.final === "string" ? state.final : ""));
@@ -53,6 +61,10 @@ export function QuestionCard({ q, state, sectionTitle, position, total, allDone,
       if (e.key.toLowerCase() === "u") {
         e.preventDefault();
         return onFlag();
+      }
+      if (e.key.toLowerCase() === "r" && canOverride) {
+        e.preventDefault();
+        return onOverride?.();
       }
       if (done) {
         if (e.key === "Enter" && document.activeElement !== nextRef.current) {
@@ -203,6 +215,7 @@ export function QuestionCard({ q, state, sectionTitle, position, total, allDone,
           <span>
             <Rich text={state.feedback} />
           </span>
+          {overrideBtn}
         </div>
       )}
 
@@ -238,6 +251,8 @@ export function QuestionCard({ q, state, sectionTitle, position, total, allDone,
           )}
           {q.source && <span className="source">Source: {q.source}</span>}
           {flagged && state.status === "correct" && flagHint && <span className="flag-note">{flagHint}</span>}
+          {state.overridden ? <span className="muted small">Counted as correct by you.</span> : null}
+          {overrideBtn}
         </div>
       )}
 

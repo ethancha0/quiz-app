@@ -3,7 +3,7 @@ import { QuestionCard } from "./QuestionCard";
 import { NotesPanel, NotesToggle, useNotesOpen } from "./Notes";
 import { FlagIcon, useFlags } from "./Flag";
 import { Rich } from "../lib/format";
-import { grade } from "../lib/grading";
+import { grade, overrideMiss } from "../lib/grading";
 import {
   daysUntilExam,
   examStart,
@@ -82,6 +82,19 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
     if (item.state.status === "open" || !item.before) return;
     const scored = { ...item.state, unsure: !flagged.has(item.qid) };
     const before = item.before;
+    setRun((r) => ({ ...r, current: r.current ? { ...r.current, state: scored } : r.current }));
+    setStore((s) => setMastery(s, item.qid, score(before, item.qid, scored)));
+  };
+
+  // "I was right": undo the last miss. After the question is finished (before Next) it is
+  // re-scored from its mastery before this attempt, like changing the flag.
+  const canOverride = !!item && item.state.misses > 0 && (item.state.status === "open" || !!item.before);
+  const override = () => {
+    if (!item || !canOverride) return;
+    const next = overrideMiss(item.state);
+    if (item.state.status === "open") return setCurrent(next);
+    const scored = { ...next, unsure: flagged.has(item.qid) };
+    const before = item.before as QuestionMastery;
     setRun((r) => ({ ...r, current: r.current ? { ...r.current, state: scored } : r.current }));
     setStore((s) => setMastery(s, item.qid, score(before, item.qid, scored)));
   };
@@ -221,6 +234,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
                 onNext={next}
                 flagged={flagged.has(item.qid)}
                 onFlag={flag}
+                onOverride={canOverride ? override : undefined}
                 flagHint="Flagged as unsure, so this doesn't count toward mastery yet. Unflag it (U) once you're sure."
               />
             </>

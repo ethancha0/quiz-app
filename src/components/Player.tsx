@@ -3,7 +3,7 @@ import { QuestionCard } from "./QuestionCard";
 import { Results } from "./Results";
 import { NotesPanel, NotesToggle, useNotesOpen } from "./Notes";
 import { useFlags } from "./Flag";
-import { freshState, grade, questionScore, runScore, sectionStats } from "../lib/grading";
+import { freshState, grade, overrideMiss, questionScore, runScore, sectionStats } from "../lib/grading";
 import { load, save } from "../lib/store";
 import { examStart, getMastery, isGuessable, loadMastery, nextMastery, saveMastery, setMastery, type MasteryStore, type QuestionMastery } from "../lib/mastery";
 import { attemptOutcome } from "../lib/study";
@@ -65,6 +65,16 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
     toggleFlag(qid);
     const before = scoredFrom.current[qid];
     if (before && st.status !== "open") recordMastery(qid, st, before, !flagged.has(qid));
+  };
+  // "I was right": undo the last miss. A finished question is re-scored from its mastery before this
+  // visit, so only questions scored in this visit can be corrected after the fact (no double counting).
+  const canOverride = st.misses > 0 && (st.status === "open" || !!scoredFrom.current[qid]);
+  const override = () => {
+    if (!canOverride) return;
+    const next = overrideMiss(st);
+    if (st.status === "open") return finishQuestion(qid, next);
+    patch(qid, next);
+    recordMastery(qid, next, scoredFrom.current[qid], flagged.has(qid));
   };
   const goTo = (i: number) => {
     setRun((r) => ({ ...r, index: i, finished: false }));
@@ -179,6 +189,7 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
               allDone={score.answered === score.total}
               flagged={flagged.has(qid)}
               onFlag={flag}
+              onOverride={canOverride ? override : undefined}
             />
           </main>
           <aside className="side">

@@ -58,6 +58,8 @@ export type QuestionState = {
   final?: Answer;
   /** Study mode: the question was flagged as unsure when this attempt was scored. */
   unsure?: boolean;
+  /** Misses the learner overrode with "I was right" (misclicks, typos). */
+  overridden?: number;
 };
 
 export type Run = {
