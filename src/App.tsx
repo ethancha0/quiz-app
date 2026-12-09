@@ -2,15 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Library } from "./components/Library";
 import { Player } from "./components/Player";
 import { StudyPlayer } from "./components/StudyPlayer";
+import { ExamPlayer } from "./components/ExamPlayer";
 import { applyAddition, loadBundled, loadUploaded, readQuizFile, saveUploaded, forgetProgress, type Addition, type BrokenFile, type MergeResult } from "./lib/library";
 import type { LibraryEntry } from "./lib/types";
 
-type Mode = "test" | "study";
+type Mode = "test" | "study" | "exam";
 type Route = { key: string; mode: Mode } | null;
 
 function currentRoute(): Route {
-  const m = window.location.hash.match(/^#\/q\/([\w-]+)(\/study)?/);
-  return m ? { key: m[1], mode: m[2] ? "study" : "test" } : null;
+  const m = window.location.hash.match(/^#\/q\/([\w-]+)(?:\/(study|exam))?/);
+  return m ? { key: m[1], mode: (m[2] as Mode | undefined) ?? "test" } : null;
 }
 
 export default function App() {
@@ -29,7 +30,7 @@ export default function App() {
   }, []);
 
   const open = (key: string | null, mode: Mode = "test") => {
-    window.location.hash = key ? `#/q/${key}${mode === "study" ? "/study" : ""}` : "#/";
+    window.location.hash = key ? `#/q/${key}${mode === "test" ? "" : `/${mode}`}` : "#/";
     window.scrollTo(0, 0);
   };
 
@@ -125,6 +126,8 @@ export default function App() {
     <>
       {active && route?.mode === "study" ? (
         <StudyPlayer key={active.key} entry={active} onExit={() => open(null)} />
+      ) : active && route?.mode === "exam" ? (
+        <ExamPlayer key={active.key} entry={active} onExit={() => open(null)} />
       ) : active ? (
         <Player key={active.key} entry={active} onExit={() => open(null)} />
       ) : (

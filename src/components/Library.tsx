@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { load } from "../lib/store";
 import { runScore } from "../lib/grading";
 import { loadMastery, sectionMastery } from "../lib/mastery";
+import type { ExamRun } from "../lib/exam";
 import type { Addition, BrokenFile, MergeResult } from "../lib/library";
 import { AddQuestions } from "./AddQuestions";
 import type { LibraryEntry, Run } from "../lib/types";
@@ -11,7 +12,7 @@ type Props = {
   broken: BrokenFile[];
   uploadErrors: BrokenFile[];
   missingRoute: boolean;
-  onOpen: (key: string, mode?: "test" | "study") => void;
+  onOpen: (key: string, mode?: "test" | "study" | "exam") => void;
   onFiles: (files: File[]) => void;
   onRemove: (key: string) => void;
   onDismissErrors: () => void;
@@ -78,6 +79,8 @@ export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, o
           const best = load<number | null>("best:" + e.key, null);
           const s = run ? runScore(run) : null;
           const inProgress = s && s.answered > 0 && !run?.finished;
+          const exam = load<ExamRun | null>("exam:" + e.key, null);
+          const examInProgress = !!exam && !exam.submitted && Array.isArray(exam.items);
           const mastery = loadMastery(e.key);
           const mastered = mastery.studied ? sectionMastery(e.quiz, mastery).reduce((a, x) => a + x.mastered, 0) : null;
           return (
@@ -94,6 +97,11 @@ export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, o
                 {inProgress && (
                   <span>
                     Test in progress: {s!.answered}/{s!.total}
+                  </span>
+                )}
+                {examInProgress && (
+                  <span>
+                    Exam in progress: {Object.keys(exam!.answers ?? {}).length}/{exam!.items.length}
                   </span>
                 )}
                 {mastered !== null && (
@@ -122,6 +130,9 @@ export function Library({ entries, broken, uploadErrors, missingRoute, onOpen, o
                 </button>
                 <button className="btn ghost" type="button" onClick={() => onOpen(e.key, "test")} title="Every question once, like an exam">
                   {inProgress ? "Continue test" : "Test me"}
+                </button>
+                <button className="btn ghost" type="button" onClick={() => onOpen(e.key, "exam")} title="Pick sections and question formats; no feedback until you submit">
+                  {examInProgress ? "Continue exam" : "Exam"}
                 </button>
                 <button
                   className="btn ghost"

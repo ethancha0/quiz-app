@@ -2,6 +2,7 @@ import { validateQuiz } from "./validate.js";
 import { load, save, remove } from "./store";
 import { loadMastery } from "./mastery";
 import { addToStudyRun, isValidRun, type StudyRun } from "./study";
+import { isValidExam, type ExamRun } from "./exam";
 import type { LibraryEntry, Question, Quiz, Run, Section } from "./types";
 
 export type BrokenFile = { fileName: string; errors: string[] };
@@ -208,6 +209,8 @@ export function forgetProgress(key: string): void {
   remove("best:" + key);
   remove("mastery:" + key);
   remove("study:" + key);
+  remove("exam:" + key);
+  remove("exam-settings:" + key);
   remove("additions:" + key);
 }
 
@@ -239,6 +242,10 @@ export function reconcileProgress(key: string, quiz: Quiz, added: string[], upda
     const states = Object.fromEntries(Object.entries(run.states ?? {}).filter(([id]) => !updated.includes(id)));
     save("run:" + key, { ...run, questionIds, states });
   }
+
+  // An exam in progress keeps its converted questions; drop it if any of them changed.
+  const exam = load<ExamRun | null>("exam:" + key, null);
+  if (exam && (!isValidExam(exam, quiz) || exam.items.some((it) => updated.includes(it.qid)))) remove("exam:" + key);
 
   const study = load<StudyRun | null>("study:" + key, null);
   if (isValidRun(study, quiz)) save("study:" + key, addToStudyRun(study, quiz, loadMastery(key), added, updated));
