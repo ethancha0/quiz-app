@@ -20,6 +20,8 @@ type Props = {
   isLast: boolean;
   flagged: boolean;
   onFlag: () => void;
+  /** Self-graded items: the learner's own verdict. */
+  mark?: boolean;
 };
 
 const KEYS = "123456789";
@@ -30,12 +32,12 @@ const TYPE_LABEL: Record<string, string> = {
   text: "Type your answer",
 };
 
-export function ExamCard({ item, answer, sectionTitle, position, total, review, onAnswer, onPrev, onNext, isLast, flagged, onFlag }: Props) {
+export function ExamCard({ item, answer, sectionTitle, position, total, review, onAnswer, onPrev, onNext, isLast, flagged, onFlag, mark }: Props) {
   const q = item.shown;
   const inputRef = useRef<HTMLInputElement>(null);
   const picked = Array.isArray(answer) ? answer : [];
   const typed = typeof answer === "string" ? answer : "";
-  const result = review ? itemResult(item, answer) : null;
+  const result = review ? itemResult(item, answer, mark) : null;
 
   useEffect(() => {
     if (!review && (q.type === "number" || q.type === "text")) inputRef.current?.focus();
@@ -97,7 +99,13 @@ export function ExamCard({ item, answer, sectionTitle, position, total, review, 
       <p className="prompt">
         <Rich text={q.prompt} />
       </p>
-      {item.format === "blank" ? <p className="type-label">Fill in the blank</p> : typeLabel && <p className="type-label">{typeLabel}</p>}
+      {item.format === "blank" ? (
+        <p className="type-label">Fill in the blank</p>
+      ) : item.selfGrade ? (
+        <p className="type-label">Type your answer · you'll check it yourself after submitting</p>
+      ) : (
+        typeLabel && <p className="type-label">{typeLabel}</p>
+      )}
 
       {(q.type === "choice" || q.type === "multi") && (
         <div className="choices" role={q.type === "multi" ? "group" : "radiogroup"}>
@@ -179,7 +187,10 @@ export function ExamCard({ item, answer, sectionTitle, position, total, review, 
 
       {review && (
         <div className={`fb ${result === "correct" ? "good" : "bad"}`}>
-          <strong>{result === "correct" ? "Correct" : result === "blank" ? "Not answered" : "Incorrect"}</strong>
+          <strong>
+            {result === "correct" ? "Correct" : result === "blank" ? "Not answered" : "Incorrect"}
+            {item.selfGrade && result !== "blank" && <span className="muted small"> (you marked this yourself)</span>}
+          </strong>
           {result !== "correct" && (
             <span>
               Your answer: <b>{answerLabel(q, answer)}</b>

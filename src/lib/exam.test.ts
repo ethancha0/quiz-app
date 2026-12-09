@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { grade, runScore } from "./grading";
-import { buildExam, convert, eligibleFormats, examAvailability, examOutcomes, examToRun, isValidExam, scaffoldFor, scoreExam, typable, type ExamConfig, type ExamFormat } from "./exam";
+import { autoMark, buildExam, convert, correctAnswerText, itemResult, toMark, eligibleFormats, examAvailability, examOutcomes, examToRun, isValidExam, scaffoldFor, scoreExam, typable, type ExamConfig, type ExamFormat } from "./exam";
 import { emptyMastery, recordAttempt } from "./mastery";
 import type { Question, Quiz, TrueFalseQuestion } from "./types";
 
@@ -46,7 +46,7 @@ describe("eligibility", () => {
   });
   it("handles the other source types", () => {
     expect(eligibleFormats(Q("m1"), quiz)).toEqual(["choice", "truefalse"]);
-    expect(eligibleFormats(Q("tf"), quiz)).toEqual(["choice", "truefalse"]);
+    expect(eligibleFormats(Q("tf"), quiz)).toEqual(["choice", "truefalse", "short"]);
     expect(eligibleFormats(Q("n1"), quiz)).toEqual(["choice", "truefalse", "short"]);
     expect(eligibleFormats(Q("t1"), quiz)).toEqual(["choice", "truefalse", "blank", "short"]);
   });
@@ -106,7 +106,9 @@ describe("buildExam", () => {
       expect(Q(it.qid).section).toBe("a");
       expect(it.format).toBe("short");
     }
-    expect(examAvailability(quiz, cfg({ sections: ["a"], formats: ["short"] })).available).toBe(3); // c1, c2, t1
+    // c1, c2, t1 graded automatically; c3 ("which of the following") self-graded.
+    expect(examAvailability(quiz, cfg({ sections: ["a"], formats: ["short"] }))).toMatchObject({ available: 4, selfGraded: 1 });
+    expect(examAvailability(quiz, cfg({ sections: ["a"], formats: ["blank"] })).available).toBe(3);
   });
 
   it("balances formats", () => {
@@ -150,5 +152,65 @@ describe("scoring", () => {
   it("marks true/false and multiple choice as guessable", () => {
     const run = buildExam(quiz, "k", cfg({ ids: ["c1"], formats: ["truefalse"] }), "Exam", rngFrom(1));
     expect(examOutcomes(run, new Set())[0].guessable).toBe(true);
+  });
+});
+
+describe("self-graded short answer", () => {
+  const shortOnly: ExamConfig = { sections: ["a", "b"], formats: ["short"], count: 99, shuffle: false };
+
+  it("asks every question when short answer is picked, self-grading the ones it can't check", () => {
+    const { available, selfGraded } = examAvailability(quiz, shortOnly);
+    expect(available).toBe(quiz.questions.length);
+    // c3, c4, c5 (long / "which of the following") and m1 (select all).
+    expect(selfGraded).toBe(4);
+    const exam = buildExam(quiz, "k", shortOnly, "Exam", rngFrom(1));
+    const self = exam.items.filter((it) => it.selfGrade).map((it) => it.qid).sort();
+    expect(self).toEqual(["c3", "c4", "c5", "m1"]);
+    const m1 = exam.items.find((it) => it.qid === "m1")!;
+    expect(m1.shown.type).toBe("text");
+    expect(m1.shown.type === "text" && m1.shown.answer).toBe("P · Q");
+  });
+
+  it("prefers an automatically graded format when one is picked", () => {
+    const exam = buildExam(quiz, "k", { ...shortOnly, formats: ["choice", "short"] }, "Exam", rngFrom(2));
+    expect(exam.items.some((it) => it.selfGrade)).toBe(false);
+  });
+
+  it("types true/false questions and grades them automatically", () => {
+    const exam = buildExam(quiz, "k", shortOnly, "Exam", rngFrom(3));
+    const tf = exam.items.find((it) => it.qid === "tf")!;
+    expect(tf.selfGrade).toBeUndefined();
+    expect(itemResult(tf, "true")).toBe("correct");
+    expect(itemResult(tf, "yes")).toBe("correct");
+    expect(itemResult(tf, "false")).toBe("wrong");
+  });
+
+  it("scores self-graded items by the learner's mark, pre-marking exact matches as right", () => {
+    const exam = buildExam(quiz, "k", { ...shortOnly, ids: ["c4"] }, "Exam", rngFrom(4));
+    const item = exam.items[0];
+    expect(item.selfGrade).toBe(true);
+    expect(itemResult(item, undefined, true)).toBe("blank");
+    expect(itemResult(item, "something", true)).toBe("correct");
+    expect(itemResult(item, "something", false)).toBe("wrong");
+    expect(itemResult(item, "something")).toBe("wrong");
+    expect(autoMark(item, "providing criteria for requirements completeness and pertinence")).toBe(true);
+    expect(autoMark(item, "criteria")).toBeUndefined();
+
+    const answered = { ...exam, answers: { 0: "criteria" }, submitted: true, marks: { 0: true } };
+    expect(toMark(answered)).toEqual([0]);
+    expect(scoreExam(answered)).toEqual(["correct"]);
+    expect(examOutcomes(answered, new Set())[0]).toMatchObject({ outcome: "clean", guessable: false });
+  });
+
+  it("limits the exam to ids within the picked sections", () => {
+    expect(examAvailability(quiz, { ...shortOnly, sections: ["a"], ids: ["c1", "m1"] }).available).toBe(1);
+  });
+
+  it("writes out the right answer for every question type", () => {
+    expect(correctAnswerText(Q("c1"))).toBe("Forming");
+    expect(correctAnswerText(Q("m1"))).toBe("P · Q");
+    expect(correctAnswerText(Q("tf"))).toBe("True");
+    expect(correctAnswerText(Q("n1"))).toBe("8");
+    expect(correctAnswerText(Q("t1"))).toBe("Elicitation");
   });
 });

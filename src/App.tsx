@@ -3,15 +3,18 @@ import { Library } from "./components/Library";
 import { Player } from "./components/Player";
 import { StudyPlayer } from "./components/StudyPlayer";
 import { ExamPlayer } from "./components/ExamPlayer";
+import { QuestionList } from "./components/QuestionList";
+import { loadFlags } from "./lib/flags";
 import { applyAddition, loadBundled, loadUploaded, readQuizFile, saveUploaded, forgetProgress, type Addition, type BrokenFile, type MergeResult } from "./lib/library";
 import type { LibraryEntry } from "./lib/types";
 
-type Mode = "test" | "study" | "exam";
-type Route = { key: string; mode: Mode } | null;
+export type Mode = "test" | "study" | "exam" | "cards";
+/** flaggedOnly: the session (or the question list) is limited to flagged questions. */
+type Route = { key: string; mode: Mode; flaggedOnly: boolean } | null;
 
 function currentRoute(): Route {
-  const m = window.location.hash.match(/^#\/q\/([\w-]+)(?:\/(study|exam))?/);
-  return m ? { key: m[1], mode: (m[2] as Mode | undefined) ?? "test" } : null;
+  const m = window.location.hash.match(/^#\/q\/([\w-]+)(?:\/(study|exam|cards))?(\?only=flagged)?/);
+  return m ? { key: m[1], mode: (m[2] as Mode | undefined) ?? "test", flaggedOnly: !!m[3] } : null;
 }
 
 export default function App() {
@@ -29,8 +32,8 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const open = (key: string | null, mode: Mode = "test") => {
-    window.location.hash = key ? `#/q/${key}${mode === "test" ? "" : `/${mode}`}` : "#/";
+  const open = (key: string | null, mode: Mode = "test", flaggedOnly = false) => {
+    window.location.hash = key ? `#/q/${key}${mode === "test" ? "" : `/${mode}`}${flaggedOnly ? "?only=flagged" : ""}` : "#/";
     window.scrollTo(0, 0);
   };
 
@@ -121,15 +124,32 @@ export default function App() {
   }, [addFiles]);
 
   const active = route ? entries.find((e) => e.key === route.key) : undefined;
+  // Flagged questions (file order) when a session is limited to them; read once per visit so unflagging mid-session doesn't reshuffle it.
+  const onlyIds = useMemo(() => {
+    if (!active || !route?.flaggedOnly || route.mode === "cards") return undefined;
+    const flags = new Set(loadFlags(active.key));
+    return active.quiz.questions.filter((q) => flags.has(q.id)).map((q) => q.id);
+  }, [active, route?.flaggedOnly, route?.mode]);
+  // A key per session scope, so switching between all and flagged starts the player fresh.
+  const playerKey = active ? `${active.key}:${route?.flaggedOnly ? "flagged" : "all"}` : "";
 
   return (
     <>
-      {active && route?.mode === "study" ? (
-        <StudyPlayer key={active.key} entry={active} onExit={() => open(null)} />
+      {active && route?.mode === "cards" ? (
+        <QuestionList
+          key={active.key}
+          entry={active}
+          flaggedOnly={route.flaggedOnly}
+          onFilter={(flagged) => window.location.replace(`#/q/${active.key}/cards${flagged ? "?only=flagged" : ""}`)}
+          onStart={(mode, flagged) => open(active.key, mode, flagged)}
+          onExit={() => open(null)}
+        />
+      ) : active && route?.mode === "study" ? (
+        <StudyPlayer key={playerKey} entry={active} onlyIds={onlyIds?.length ? onlyIds : undefined} onExit={() => open(null)} />
       ) : active && route?.mode === "exam" ? (
-        <ExamPlayer key={active.key} entry={active} onExit={() => open(null)} />
+        <ExamPlayer key={playerKey} entry={active} flaggedOnly={route.flaggedOnly} onExit={() => open(null)} />
       ) : active ? (
-        <Player key={active.key} entry={active} onExit={() => open(null)} />
+        <Player key={playerKey} entry={active} onlyIds={onlyIds?.length ? onlyIds : undefined} onExit={() => open(null)} />
       ) : (
         <Library
           entries={entries}

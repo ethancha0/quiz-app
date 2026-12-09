@@ -7,10 +7,11 @@ import { useFlags } from "./Flag";
 import { sectionStats } from "../lib/grading";
 import { load, remove, save } from "../lib/store";
 import { loadMastery, recordAttempt, saveMastery } from "../lib/mastery";
-import { buildExam, examOutcomes, examToRun, isBlank, isValidExam, scoreExam, type ExamConfig, type ExamRun } from "../lib/exam";
+import { autoMark, buildExam, examOutcomes, examToRun, isBlank, isFinalized, isValidExam, scoreExam, toMark, type ExamConfig, type ExamRun } from "../lib/exam";
+import { SelfMark } from "./SelfMark";
 import type { Answer, LibraryEntry } from "../lib/types";
 
-export function ExamPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: () => void }) {
+export function ExamPlayer({ entry, onExit, flaggedOnly = false }: { entry: LibraryEntry; onExit: () => void; flaggedOnly?: boolean }) {
   const { quiz } = entry;
   const examKey = "exam:" + entry.key;
   const settingsKey = "exam-settings:" + entry.key;
@@ -49,7 +50,14 @@ export function ExamPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: () 
             <span className="badge">Exam</span>
           </div>
         </header>
-        <ExamSetup quiz={quiz} store={store} initial={load<ExamConfig | null>(settingsKey, null)} onStart={(c) => start(c)} />
+        <ExamSetup
+          quiz={quiz}
+          store={store}
+          initial={load<ExamConfig | null>(settingsKey, null)}
+          flaggedIds={quiz.questions.filter((q) => flagged.has(q.id)).map((q) => q.id)}
+          flaggedOnly={flaggedOnly}
+          onStart={(c, label) => start(c, label)}
+        />
       </div>
     );
   }
@@ -57,8 +65,10 @@ export function ExamPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: () 
   const total = exam.items.length;
   const item = exam.items[exam.index];
   const answered = exam.items.filter((_, i) => !isBlank(exam.answers[i])).length;
-  const showResults = exam.submitted && !exam.reviewing;
-  const results = exam.submitted ? scoreExam(exam) : null;
+  const finalized = isFinalized(exam);
+  const marking = exam.submitted && !finalized;
+  const showResults = finalized && !exam.reviewing;
+  const results = finalized ? scoreExam(exam) : null;
   const correct = results ? results.filter((r) => r === "correct").length : 0;
 
   const goTo = (i: number) => {
@@ -82,10 +92,24 @@ export function ExamPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: () 
     const blank = total - answered;
     const msg = blank > 0 ? `Submit with ${blank} question${blank === 1 ? "" : "s"} unanswered? Blank answers count as wrong.` : "Submit your exam? You can't change answers after this.";
     if (!window.confirm(msg)) return;
+    const marks: Record<number, boolean> = {};
+    exam.items.forEach((it, i) => {
+      const m = autoMark(it, exam.answers[i]);
+      if (m !== undefined) marks[i] = m;
+    });
+    const submitted: ExamRun = { ...exam, submitted: true, finalized: false, reviewing: false, index: 0, marks };
+    // Nothing to check by hand: score it straight away.
+    if (toMark(submitted).length === 0) finalize(submitted);
+    else setExam(submitted);
+    top();
+  };
+
+  /** Scores the exam (self-graded answers marked) and counts it toward mastery. */
+  const finalize = (run: ExamRun) => {
     let s = loadMastery(entry.key);
-    for (const o of examOutcomes(exam, flagged)) s = recordAttempt(s, o.qid, o.outcome, { guessable: o.guessable });
+    for (const o of examOutcomes(run, flagged)) s = recordAttempt(s, o.qid, o.outcome, { guessable: o.guessable });
     saveMastery(entry.key, s);
-    setExam({ ...exam, submitted: true, reviewing: false, index: 0 });
+    setExam({ ...run, finalized: true, reviewing: false, index: 0 });
     top();
   };
 
@@ -121,7 +145,7 @@ export function ExamPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: () 
         <div className="topbar-end">
           {!showResults && <NotesToggle open={notesOpen} onToggle={toggleNotes} />}
           <span className="score">
-            {exam.submitted ? (
+            {finalized ? (
               <>
                 <b>{correct}</b>/{total} correct
               </>
@@ -137,7 +161,14 @@ export function ExamPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: () 
         </div>
       </header>
 
-      {showResults ? (
+      {marking ? (
+        <SelfMark
+          exam={exam}
+          sectionTitle={(id) => sectionTitle.get(id) ?? id}
+          onMark={(i, right) => setExam((e) => (e ? { ...e, marks: { ...e.marks, [i]: right } } : e))}
+          onDone={() => finalize(exam)}
+        />
+      ) : showResults ? (
         <Results
           quiz={quiz}
           run={examToRun(exam)}
@@ -169,6 +200,7 @@ export function ExamPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: () 
               isLast={exam.index === total - 1}
               flagged={flagged.has(item.qid)}
               onFlag={() => toggleFlag(item.qid)}
+              mark={exam.marks?.[exam.index]}
             />
           </main>
           <aside className="side">

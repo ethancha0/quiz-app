@@ -23,28 +23,36 @@ import {
   type MasteryStore,
   type QuestionMastery,
 } from "../lib/mastery";
-import { advance, attemptOutcome, displayQuestion, endReview, isClean, isValidRun, missedEntries, newStudyRun, nextSection, PILE_LIMIT, skipSection, type StudyRun } from "../lib/study";
+import { advance, attemptOutcome, displayQuestion, endReview, isClean, isValidRun, missedEntries, newScopedRun, nextSection, PILE_LIMIT, scopeQuiz, skipSection, type StudyRun } from "../lib/study";
 import { load, save } from "../lib/store";
 import type { Answer, LibraryEntry, Question, QuestionState, Quiz } from "../lib/types";
 
-function restore(entry: LibraryEntry, store: MasteryStore): StudyRun {
-  const saved = load<StudyRun | null>("study:" + entry.key, null);
-  return isValidRun(saved, entry.quiz) ? saved : newStudyRun(entry.quiz, entry.key, store);
+/** Where the session is saved: a flagged-only session is kept apart, so it doesn't replace the full one. */
+const runKey = (quizKey: string, only?: string[]) => (only ? "study-flagged:" : "study:") + quizKey;
+
+const sameIds = (a: string[] = [], b: string[] = []) => a.length === b.length && a.every((id) => b.includes(id));
+
+function restore(entry: LibraryEntry, store: MasteryStore, only?: string[]): StudyRun {
+  const saved = load<StudyRun | null>(runKey(entry.key, only), null);
+  const fits = isValidRun(saved, scopeQuiz(entry.quiz, only)) && (!only || sameIds(saved.only, only));
+  return fits ? saved! : newScopedRun(entry.quiz, entry.key, store, only);
 }
 
 const top = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
-export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: () => void }) {
-  const { quiz } = entry;
+/** `onlyIds`: study just these questions (the flagged ones), in a separate session. */
+export function StudyPlayer({ entry, onExit, onlyIds }: { entry: LibraryEntry; onExit: () => void; onlyIds?: string[] }) {
   const [store, setStore] = useState<MasteryStore>(() => loadMastery(entry.key));
-  const [run, setRun] = useState<StudyRun>(() => restore(entry, store));
+  const [run, setRun] = useState<StudyRun>(() => restore(entry, store, onlyIds));
+  // Every scheduling call sees only the questions in this session's scope.
+  const quiz = useMemo(() => scopeQuiz(entry.quiz, run.only), [entry.quiz, run.only]);
   const [confirmNew, setConfirmNew] = useState(false);
   const [notesOpen, toggleNotes, focusNotes] = useNotesOpen();
   const { flagged, toggle: toggleFlag } = useFlags(entry.key);
   const byId = useMemo(() => new Map(quiz.questions.map((q) => [q.id, q])), [quiz]);
   const sectionTitle = useMemo(() => new Map(quiz.sections.map((s) => [s.id, s.title])), [quiz]);
 
-  useEffect(() => save("study:" + entry.key, run), [run, entry.key]);
+  useEffect(() => save(runKey(entry.key, run.only), run), [run, entry.key]);
   useEffect(() => saveMastery(entry.key, store), [store, entry.key]);
 
   const now = Date.now();
@@ -140,7 +148,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
     top();
   };
   const newSession = () => {
-    setRun(newStudyRun(quiz, entry.key, store));
+    setRun(newScopedRun(entry.quiz, entry.key, store, run.only));
     setConfirmNew(false);
     top();
   };
@@ -167,7 +175,7 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
         </button>
         <div className="topbar-title">
           <h1>{quiz.title}</h1>
-          <span className="badge">Study</span>
+          <span className="badge">{run.only ? "Study · Flagged" : "Study"}</span>
         </div>
         <div className="topbar-end">
           <NotesToggle open={notesOpen} onToggle={toggleNotes} />
@@ -248,6 +256,11 @@ export function StudyPlayer({ entry, onExit }: { entry: LibraryEntry; onExit: ()
               onNext={goNextSection}
               onExit={onExit}
             />
+          )}
+          {run.phase === "done" && run.only && (
+            <p className="muted small">
+              Flagged-only session ({run.only.length} question{run.only.length === 1 ? "" : "s"}). Flagged questions you've already mastered are skipped; use Test to go over all of them.
+            </p>
           )}
           {run.phase === "done" && <Summary quiz={quiz} run={run} store={store} now={now} onNew={newSession} onExit={onExit} />}
         </main>

@@ -83,6 +83,8 @@ export type StudyRun = {
   /** Questions that hit the per-session cap without being mastered. */
   shaky: string[];
   seq: number;
+  /** Limits the session to these questions (e.g. the flagged ones); pass scopeQuiz(quiz, run.only) to every call. */
+  only?: string[];
 };
 
 // ---------- small helpers ----------
@@ -294,6 +296,21 @@ function startFinal(run: StudyRun, c: Ctx): StudyRun {
     fresh.push(item);
   }
   return pickNext({ ...r, fresh }, c, null);
+}
+
+/** The set narrowed to `only` (sections with none of those questions left out); the whole set when `only` is unset. */
+export function scopeQuiz(quiz: Quiz, only?: string[]): Quiz {
+  if (!only) return quiz;
+  const ids = new Set(only);
+  const questions = quiz.questions.filter((q) => ids.has(q.id));
+  const sections = new Set(questions.map((q) => q.section));
+  return { ...quiz, sections: quiz.sections.filter((s) => sections.has(s.id)), questions };
+}
+
+/** A new session over just `only` (or the whole set). `quiz` is the full set. */
+export function newScopedRun(quiz: Quiz, quizKey: string, store: MasteryStore, only?: string[], rng: Rng = Math.random, now = Date.now()): StudyRun {
+  const run = newStudyRun(scopeQuiz(quiz, only), quizKey, store, rng, now);
+  return only ? { ...run, only } : run;
 }
 
 export function newStudyRun(quiz: Quiz, quizKey: string, store: MasteryStore, rng: Rng = Math.random, now = Date.now()): StudyRun {

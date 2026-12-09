@@ -34,6 +34,8 @@ export type ExamItem = {
   shown: Question;
   /** Fill in the blank: the answer with letters hidden, e.g. "F _ _ _ _ _ _". */
   scaffold?: string;
+  /** Short answer the app can't grade (select-all, long answers): the learner marks it after submitting. */
+  selfGrade?: boolean;
 };
 
 export type ExamRun = {
@@ -47,6 +49,10 @@ export type ExamRun = {
   submitted: boolean;
   /** After submitting: stepping through the questions with right answers shown. */
   reviewing: boolean;
+  /** Self-graded items: the learner's own verdict, by item index. */
+  marks?: Record<number, boolean>;
+  /** Scored and counted toward mastery. Submitted exams saved before self-grading existed lack it (treat as true). */
+  finalized?: boolean;
 };
 
 export type ItemResult = "correct" | "wrong" | "blank";
@@ -113,7 +119,26 @@ function textDistractors(q: TextQuestion, quiz: Quiz): string[] {
   return out;
 }
 
-/** The formats a question can be asked in. */
+/** The right answer as plain text: for the question list and for checking a self-graded answer. */
+export function correctAnswerText(q: Question): string {
+  switch (q.type) {
+    case "choice":
+      return correctChoice(q)?.text ?? "";
+    case "multi":
+      return q.choices
+        .filter((c) => c.correct)
+        .map((c) => c.text)
+        .join(" · ");
+    case "truefalse":
+      return q.answer ? "True" : "False";
+    case "number":
+      return fmtNumber(q.answer, q.unit);
+    case "text":
+      return q.answer;
+  }
+}
+
+/** The formats a question can be asked in (and graded automatically). */
 export function eligibleFormats(q: Question, quiz: Quiz): ExamFormat[] {
   switch (q.type) {
     case "choice": {
@@ -123,8 +148,8 @@ export function eligibleFormats(q: Question, quiz: Quiz): ExamFormat[] {
     case "multi":
       return ["choice", "truefalse"];
     case "truefalse":
-      // Already two options, so it also counts as multiple choice.
-      return ["choice", "truefalse"];
+      // Already two options, so it also counts as multiple choice; typed as "true" or "false".
+      return ["choice", "truefalse", "short"];
     case "number":
       return numberDistractors(q).length >= 2 ? ["choice", "truefalse", "short"] : ["truefalse", "short"];
     case "text": {
@@ -169,8 +194,21 @@ export function scaffoldFor(answer: string): string {
 
 const proposal = (prompt: string, proposed: string, lead = "Proposed answer") => `${prompt}\n\n${lead}: **${proposed}**`;
 
-/** The question as it will be asked in `format`. Call only with a format from eligibleFormats(). */
-export function convert(q: Question, format: ExamFormat, quiz: Quiz, rng: Rng): { shown: Question; scaffold?: string } {
+const TRUE_WORDS = ["t", "yes", "y"];
+const FALSE_WORDS = ["f", "no", "n"];
+
+/** A typed question the learner grades themselves: the right answer is shown next to theirs after submitting. */
+function selfGraded(q: Question): { shown: TextQuestion; selfGrade: true } {
+  const prompt = q.type === "multi" ? `${q.prompt}\n\n*(Name all the correct answers.)*` : q.prompt;
+  return {
+    shown: { id: q.id, section: q.section, explanation: q.explanation, context: q.context, source: q.source, prompt, type: "text", answer: correctAnswerText(q) },
+    selfGrade: true,
+  };
+}
+
+/** The question as it will be asked in `format`. Call only with a format from eligibleFormats(), or with selfGrade for "short". */
+export function convert(q: Question, format: ExamFormat, quiz: Quiz, rng: Rng, selfGrade = false): { shown: Question; scaffold?: string; selfGrade?: true } {
+  if (selfGrade) return selfGraded(q);
   const base = { id: q.id, section: q.section, explanation: q.explanation, context: q.context, source: q.source };
   switch (format) {
     case "choice": {
@@ -218,6 +256,10 @@ export function convert(q: Question, format: ExamFormat, quiz: Quiz, rng: Rng): 
     case "short":
     case "blank": {
       if (q.type === "number" && format === "short") return { shown: { ...q, hints: undefined, mistakes: undefined } };
+      if (q.type === "truefalse" && format === "short") {
+        const answer = q.answer ? "True" : "False";
+        return { shown: { ...base, prompt: `${q.prompt}\n\n*(True or false?)*`, type: "text", answer, accept: q.answer ? TRUE_WORDS : FALSE_WORDS } };
+      }
       const answer = typedAnswer(q);
       if (answer === null) break;
       const accept = acceptVariants(answer, q.type === "text" ? q.accept : undefined);
@@ -232,14 +274,22 @@ export function convert(q: Question, format: ExamFormat, quiz: Quiz, rng: Rng): 
 
 // ---------- building an exam ----------
 
+/**
+ * The questions that fit, each with the picked formats it can be asked in. A question with no
+ * automatically graded option is still asked as short answer (if picked), self-graded.
+ */
 function pool(quiz: Quiz, config: Pick<ExamConfig, "sections" | "formats" | "ids" | "unmasteredOnly">, store?: MasteryStore, now = Date.now()) {
   const ids = config.ids ? new Set(config.ids) : null;
   const sections = new Set(config.sections);
   const examAt = store ? examStart(store) : null;
+  const short = config.formats.includes("short");
   return quiz.questions
-    .filter((q) => (ids ? ids.has(q.id) : sections.has(q.section)))
+    .filter((q) => (ids ? ids.has(q.id) && sections.has(q.section) : sections.has(q.section)))
     .filter((q) => !(config.unmasteredOnly && store && isMastered(getMastery(store, q.id), examAt, now)))
-    .map((q) => ({ q, options: eligibleFormats(q, quiz).filter((f) => config.formats.includes(f)) }))
+    .map((q) => {
+      const options = eligibleFormats(q, quiz).filter((f) => config.formats.includes(f));
+      return options.length === 0 && short ? { q, options: ["short"] as ExamFormat[], selfGrade: true } : { q, options, selfGrade: false };
+    })
     .filter((x) => x.options.length > 0);
 }
 
@@ -248,7 +298,8 @@ export function examAvailability(quiz: Quiz, config: Pick<ExamConfig, "sections"
   const fit = pool(quiz, config, store, now);
   const bySection: Record<string, number> = {};
   for (const { q } of fit) bySection[q.section] = (bySection[q.section] ?? 0) + 1;
-  return { available: fit.length, bySection };
+  const selfGraded = fit.filter((x) => x.selfGrade).length;
+  return { available: fit.length, bySection, selfGraded };
 }
 
 /**
@@ -272,9 +323,9 @@ export function buildExam(quiz: Quiz, quizKey: string, config: ExamConfig, label
 
   const fileOrder = new Map(quiz.questions.map((q, i) => [q.id, i]));
   const ordered = config.shuffle ? picked : [...picked].sort((a, b) => fileOrder.get(a.q.id)! - fileOrder.get(b.q.id)!);
-  const items = ordered.map(({ q }) => {
+  const items = ordered.map(({ q, selfGrade }) => {
     const format = formatOf.get(q.id)!;
-    return { qid: q.id, format, ...convert(q, format, quiz, rng) };
+    return { qid: q.id, format, ...convert(q, format, quiz, rng, selfGrade) };
   });
   return { quizKey, label, config, items, answers: {}, index: 0, submitted: false, reviewing: false };
 }
@@ -295,13 +346,25 @@ export function isBlank(a: Answer | undefined): boolean {
   return false;
 }
 
-export function itemResult(item: ExamItem, answer: Answer | undefined): ItemResult {
+/** A self-graded answer that matches the right answer word for word starts out marked right. */
+export function autoMark(item: ExamItem, answer: Answer | undefined): boolean | undefined {
+  if (!item.selfGrade || isBlank(answer) || item.shown.type !== "text") return undefined;
+  return normalizeText(String(answer)) === normalizeText(item.shown.answer) ? true : undefined;
+}
+
+/** Self-graded items the learner answered: these need a right/wrong mark before the exam is scored. */
+export const toMark = (run: ExamRun): number[] => run.items.flatMap((it, i) => (it.selfGrade && !isBlank(run.answers[i]) ? [i] : []));
+
+export const isFinalized = (run: ExamRun): boolean => run.submitted && run.finalized !== false;
+
+export function itemResult(item: ExamItem, answer: Answer | undefined, mark?: boolean): ItemResult {
   if (isBlank(answer)) return "blank";
+  if (item.selfGrade) return (mark ?? autoMark(item, answer)) ? "correct" : "wrong";
   const g = grade(item.shown, answer!);
   return g.correct ? "correct" : "wrong";
 }
 
-export const scoreExam = (run: ExamRun): ItemResult[] => run.items.map((it, i) => itemResult(it, run.answers[i]));
+export const scoreExam = (run: ExamRun): ItemResult[] => run.items.map((it, i) => itemResult(it, run.answers[i], run.marks?.[i]));
 
 /** The exam as a finished Run (right → correct, wrong → revealed, blank → not answered), so Results, sectionStats and runScore can be reused. */
 export function examToRun(run: ExamRun): Run {
@@ -321,7 +384,7 @@ export function examOutcomes(run: ExamRun, flagged: Set<string>): { qid: string;
   return run.items.map((it, i) => ({
     qid: it.qid,
     outcome: results[i] !== "correct" ? "miss" : flagged.has(it.qid) ? "unsure" : "clean",
-    guessable: it.shown.type === "choice" || it.shown.type === "truefalse",
+    guessable: !it.selfGrade && (it.shown.type === "choice" || it.shown.type === "truefalse"),
   }));
 }
 

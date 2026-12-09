@@ -209,6 +209,8 @@ export function forgetProgress(key: string): void {
   remove("best:" + key);
   remove("mastery:" + key);
   remove("study:" + key);
+  remove("study-flagged:" + key);
+  remove("run-flagged:" + key);
   remove("exam:" + key);
   remove("exam-settings:" + key);
   remove("additions:" + key);

@@ -8,10 +8,12 @@ import {
   displayQuestion,
   isValidRun,
   MAX_ASKS_PER_SESSION,
+  newScopedRun,
   newStudyRun,
   nextSection,
   orderSections,
   PILE_LIMIT,
+  scopeQuiz,
   skipSection,
   type StudyKind,
   type StudyRun,
@@ -513,5 +515,38 @@ describe("mastery fades between sessions", () => {
     expect(newStudyRun(quiz, "k", store, rngFrom(205), t0 + H).phase).toBe("done");
     const eve = new Date(2026, 11, 3, 0, 1).getTime();
     expect(orderSections(quiz, store, eve)).toEqual(["A", "B", "C"]);
+  });
+});
+
+describe("flagged-only sessions", () => {
+  it("only asks the questions in scope, and drops sections with none of them", () => {
+    const only = ["a2", "c1"];
+    const scoped = scopeQuiz(quiz, only);
+    expect(scoped.sections.map((s) => s.id)).toEqual(["A", "C"]);
+    const rng = rngFrom(11);
+    let run = newScopedRun(quiz, "k", emptyMastery(), only, rng);
+    expect(run.only).toEqual(only);
+    expect(run.sectionOrder).toEqual(["A", "C"]);
+    const seen = new Set<string>();
+    let store = emptyMastery();
+    for (let guard = 0; run.phase !== "done" && guard < 50; guard++) {
+      if (run.phase === "checkpoint") {
+        run = nextSection(run, scoped, store, rng);
+        continue;
+      }
+      const res = playPhase(run, store, allClean, rng, scoped);
+      res.asked.forEach((id) => seen.add(id));
+      run = res.run;
+      store = res.store;
+    }
+    expect(run.phase).toBe("done");
+    expect([...seen].sort()).toEqual(only);
+    // Scope survives the whole session.
+    expect(run.only).toEqual(only);
+  });
+
+  it("is the whole set when no scope is given", () => {
+    expect(scopeQuiz(quiz)).toBe(quiz);
+    expect(newScopedRun(quiz, "k", emptyMastery(), undefined, rngFrom(1)).only).toBeUndefined();
   });
 });

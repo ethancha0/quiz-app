@@ -267,3 +267,38 @@ th.n, td.n { text-align: right; font-family: var(--mono); }
 .count-input { width: 5.5em; font: inherit; color: var(--fg); background: var(--surface); border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 8px; }
 .scaffold { flex-basis: 100%; font-family: var(--mono); font-size: 1.05rem; letter-spacing: 0.04em; color: var(--muted); white-space: pre-wrap; }
 .qdot.answered { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* Exam: marking self-graded answers */
+.mark-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.mark-row { border: 1.5px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; }
+.mark-row.good { border-color: var(--good); }
+.mark-row.bad { border-color: var(--bad); }
+.mark-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.mark-compare > div { background: var(--sunk); border-radius: 8px; padding: 8px 12px; }
+.mark-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* View all: every question in a set */
+.qlist-controls { gap: 12px; }
+.qlist-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { background: transparent; border: 0; color: var(--fg); font-weight: 600; padding: 7px 14px; cursor: pointer; font-size: 0.9rem; }
+.seg button + button { border-left: 1.5px solid var(--line); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); }
+.qlist-search { flex: 1 1 220px; max-width: 360px; background: var(--surface); color: var(--fg); border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 12px; font: inherit; }
+.qlist-section { display: grid; gap: 10px; }
+.qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.qlist-item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.qlist-item.flagged { border-color: var(--warm); }
+.qlist-a { border-left: 1.5px solid var(--line); padding-left: 16px; }
+.qlist-choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.95rem; }
+.qlist-choices .right { color: var(--good); font-weight: 600; }
+.qlist-side { display: grid; gap: 8px; justify-items: end; }
+@media (max-width: 720px) {
+  .qlist-item { grid-template-columns: 1fr; }
+  .qlist-a { border-left: 0; padding-left: 0; border-top: 1.5px solid var(--line); padding-top: 10px; }
+  .qlist-side { display: flex; justify-content: space-between; }
+}
+.qlist .prompt { font-size: 1.02rem; }
+.qlist .context { margin-bottom: 8px; font-size: 0.88rem; }
+.mark-row .prompt { font-size: 1.05rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -18,16 +18,23 @@ const newRun = (entry: LibraryEntry, ids?: string[], label = "Full set"): Run =>
   finished: false,
 });
 
-function restore(entry: LibraryEntry): Run {
-  const saved = load<Run | null>("run:" + entry.key, null);
+/** A flagged-only test is saved apart from the full one, so starting it doesn't lose a test in progress. */
+const runKey = (quizKey: string, flaggedOnly: boolean) => (flaggedOnly ? "run-flagged:" : "run:") + quizKey;
+
+function restore(entry: LibraryEntry, onlyIds?: string[]): Run {
+  const saved = load<Run | null>(runKey(entry.key, !!onlyIds), null);
   const ids = new Set(entry.quiz.questions.map((q) => q.id));
-  if (saved && saved.questionIds.length && saved.questionIds.every((id) => ids.has(id))) return saved;
-  return newRun(entry);
+  const valid = saved && Array.isArray(saved.questionIds) && saved.questionIds.length && saved.questionIds.every((id) => ids.has(id));
+  if (!onlyIds) return valid ? saved! : newRun(entry);
+  // Keep a flagged test in progress if the flags haven't changed since it started.
+  const same = valid && !saved!.finished && saved!.questionIds.length === onlyIds.length && onlyIds.every((id) => saved!.questionIds.includes(id));
+  return same ? saved! : newRun(entry, onlyIds, "Flagged");
 }
 
-export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => void }) {
+/** `onlyIds`: test just these questions (the flagged ones), saved separately from the full test. */
+export function Player({ entry, onExit, onlyIds }: { entry: LibraryEntry; onExit: () => void; onlyIds?: string[] }) {
   const { quiz } = entry;
-  const [run, setRun] = useState<Run>(() => restore(entry));
+  const [run, setRun] = useState<Run>(() => restore(entry, onlyIds));
   const [notesOpen, toggleNotes, focusNotes] = useNotesOpen();
   const { flagged, toggle: toggleFlag } = useFlags(entry.key);
   // Answers here count toward Study mastery too, scored the same way.
@@ -39,7 +46,7 @@ export function Player({ entry, onExit }: { entry: LibraryEntry; onExit: () => v
   const byId = useMemo(() => new Map(quiz.questions.map((q) => [q.id, q])), [quiz]);
   const sectionTitle = useMemo(() => new Map(quiz.sections.map((s) => [s.id, s.title])), [quiz]);
 
-  useEffect(() => save("run:" + entry.key, run), [run, entry.key]);
+  useEffect(() => save(runKey(entry.key, !!onlyIds), run), [run, entry.key, onlyIds]);
   useEffect(() => saveMastery(entry.key, store), [store, entry.key]);
 
   const qid = run.questionIds[run.index];

@@ -7,20 +7,28 @@ type Props = {
   quiz: Quiz;
   store: MasteryStore;
   initial: ExamConfig | null;
-  onStart: (config: ExamConfig) => void;
+  /** Questions flagged unsure, in file order. */
+  flaggedIds: string[];
+  /** Start with "Only flagged questions" ticked (opened from the question list's Flagged view). */
+  flaggedOnly?: boolean;
+  onStart: (config: ExamConfig, label?: string) => void;
 };
 
-export function ExamSetup({ quiz, store, initial, onStart }: Props) {
+export function ExamSetup({ quiz, store, initial, flaggedIds, flaggedOnly = false, onStart }: Props) {
   const sectionIds = quiz.sections.map((s) => s.id);
   const [sections, setSections] = useState<string[]>(() => initial?.sections.filter((id) => sectionIds.includes(id)) ?? sectionIds);
   const [formats, setFormats] = useState<ExamFormat[]>(initial?.formats ?? ["choice", "short"]);
   const [count, setCount] = useState<number | null>(initial ? initial.count : null);
   const [shuffle, setShuffle] = useState(initial?.shuffle ?? true);
   const [unmasteredOnly, setUnmasteredOnly] = useState(initial?.unmasteredOnly ?? false);
+  const [onlyFlagged, setOnlyFlagged] = useState(flaggedOnly && flaggedIds.length > 0);
+  const ids = onlyFlagged ? flaggedIds : undefined;
+  const inScope = (id: string) => !ids || ids.includes(id);
 
-  const { bySection } = useMemo(() => examAvailability(quiz, { sections: sectionIds, formats, unmasteredOnly }, store), [quiz, formats, unmasteredOnly, store]);
+  const { bySection } = useMemo(() => examAvailability(quiz, { sections: sectionIds, formats, unmasteredOnly, ids }, store), [quiz, formats, unmasteredOnly, store, ids]);
+  const { selfGraded } = useMemo(() => examAvailability(quiz, { sections, formats, unmasteredOnly, ids }, store), [quiz, sections, formats, unmasteredOnly, store, ids]);
   const inPicked = useMemo(() => sections.reduce((a, id) => a + (bySection[id] ?? 0), 0), [sections, bySection]);
-  const totalInSections = quiz.questions.filter((q) => sections.includes(q.section)).length;
+  const totalInSections = quiz.questions.filter((q) => sections.includes(q.section) && inScope(q.id)).length;
   const n = count === null ? inPicked : Math.min(count, inPicked);
 
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
@@ -72,7 +80,7 @@ export function ExamSetup({ quiz, store, initial, onStart }: Props) {
             </label>
           ))}
         </div>
-        <p className="muted small">Questions are converted where they can be: a multiple-choice question can be asked as true/false, or typed when its answer is short.</p>
+        <p className="muted small">Questions are converted where they can be: a multiple-choice question can be asked as true/false, or typed when its answer is short. With short answer picked, questions that can't be graded automatically are still asked: you type your answer and mark it yourself after submitting.</p>
       </fieldset>
 
       <fieldset>
@@ -98,6 +106,12 @@ export function ExamSetup({ quiz, store, initial, onStart }: Props) {
             <input type="checkbox" checked={shuffle} onChange={() => setShuffle((x) => !x)} />
             <span>Shuffle question order</span>
           </label>
+          {flaggedIds.length > 0 && (
+            <label className="check">
+              <input type="checkbox" checked={onlyFlagged} onChange={() => setOnlyFlagged((x) => !x)} />
+              <span>Only flagged questions ({flaggedIds.length})</span>
+            </label>
+          )}
           {store.studied && (
             <label className="check">
               <input type="checkbox" checked={unmasteredOnly} onChange={() => setUnmasteredOnly((x) => !x)} />
@@ -112,10 +126,10 @@ export function ExamSetup({ quiz, store, initial, onStart }: Props) {
           ? "Pick at least one section."
           : formats.length === 0
             ? "Pick at least one format."
-            : `${inPicked} of ${totalInSections} questions in these sections fit these choices.`}
+            : `${inPicked} of ${totalInSections} ${onlyFlagged ? "flagged " : ""}questions in these sections fit these choices${selfGraded ? ` (${selfGraded} you'll mark yourself)` : ""}.`}
       </p>
       <div className="actions">
-        <button className="btn" type="button" disabled={inPicked === 0} onClick={() => onStart({ sections, formats, count: n, shuffle, unmasteredOnly })}>
+        <button className="btn" type="button" disabled={inPicked === 0} onClick={() => onStart({ sections, formats, count: n, shuffle, unmasteredOnly, ...(ids ? { ids } : {}) }, onlyFlagged ? "Flagged exam" : undefined)}>
           Start exam ({n} question{n === 1 ? "" : "s"})
         </button>
       </div>
